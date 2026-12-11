@@ -175,7 +175,7 @@ class FakeBackend {
 const dune = {
   'kind': 'MOVIE',
   'title': 'Dune: Part Three',
-  'date': '2026-12-18',
+  'date': '2099-12-18',
   'detail': 'Science fiction',
   'reason': 'You like science fiction.',
   'url': 'https://en.wikipedia.org/wiki/Dune:_Part_Three',

@@ -123,7 +123,12 @@ class SuggestionCard extends StatelessWidget {
   String get _when {
     final at = item.startsAt?.toLocal();
     if (at != null) return DateFormat('EEE d MMM, h:mm a').format(at);
-    return item.date == null ? '' : DateFormat('EEE d MMM').format(item.date!);
+    final date = item.date;
+    if (date == null) return '';
+    final now = DateTime.now();
+    return date.isBefore(DateTime(now.year, now.month, now.day))
+        ? 'Out now'
+        : DateFormat('EEE d MMM').format(date);
   }
 
   @override
