@@ -3,4 +3,4 @@
 // client ID is 1234-abcd.apps.googleusercontent.com, use
 // com.googleusercontent.apps.1234-abcd
 // (Put the client ID itself in lib/config/environment.dart, GoogleClientIds.ios.)
-GOOGLE_REVERSED_CLIENT_ID = com.googleusercontent.apps.REPLACE_ME
+GOOGLE_REVERSED_CLIENT_ID = com.googleusercontent.apps.77039679890-9kmivpq547vh4p9fe2iklfq41k8bum2j

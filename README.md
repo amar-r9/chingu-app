@@ -16,8 +16,8 @@ flutter run -t lib/main_local.dart   # the copy on the PC via Tailscale
 
 Built and tested with Flutter 3.38.5 / Dart 3.10. Newer stable versions work too.
 
-Sign-in needs the Google client IDs (below). Until they are set, the sign-in
-screen says Google sign-in isn't set up yet.
+The Web and iOS Google client IDs are already set. Android still needs its
+OAuth client (package + SHA-1, below) before sign-in works there.
 
 ## Google sign-in setup (one time)
 

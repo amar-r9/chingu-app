@@ -30,8 +30,10 @@ abstract class AppConfig {
 /// Paste the Google OAuth client IDs here once they exist (or pass them with
 /// --dart-define). Leave empty to show a friendly "not set up yet" message.
 class GoogleClientIds {
-  static const server = '';
-  static const ios = '';
+  static const server =
+      '77039679890-g3cemedmlnsgm2f1j88h9c9bdr0qq0c9.apps.googleusercontent.com';
+  static const ios =
+      '77039679890-9kmivpq547vh4p9fe2iklfq41k8bum2j.apps.googleusercontent.com';
 }
 
 class Environment {
