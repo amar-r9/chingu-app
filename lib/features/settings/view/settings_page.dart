@@ -1,0 +1,260 @@
+import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../../config/environment.dart';
+import '../../../core/di/di.dart';
+import '../../../core/network/api_exception.dart';
+import '../../../core/routes/app_routes.dart';
+import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_text.dart';
+import '../../auth/data/auth_api.dart';
+import '../../auth/store/auth_store.dart';
+import '../../chat/store/chat_store.dart';
+import '../../memories/store/memory_store.dart';
+
+/// Memory and access settings, account, and (in dev) the screen preview.
+class SettingsPage extends StatelessWidget {
+  const SettingsPage({super.key});
+
+  Future<bool> _confirm(
+    BuildContext context,
+    String title,
+    String body,
+    String action,
+  ) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        backgroundColor: AppColors.white,
+        title: Text(title, style: AppText.cardTitle.copyWith(fontSize: 18)),
+        content: Text(body, style: AppText.body),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(c, false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(c, true),
+            child: Text(
+              action,
+              style: const TextStyle(color: AppColors.crimson),
+            ),
+          ),
+        ],
+      ),
+    );
+    return ok ?? false;
+  }
+
+  void _snack(BuildContext context, String text) =>
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
+
+  Future<void> _run(
+    BuildContext context,
+    Future<void> Function() action,
+    String done,
+  ) async {
+    try {
+      await action();
+      if (context.mounted) _snack(context, done);
+    } on ApiException catch (e) {
+      if (context.mounted) _snack(context, e.message);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final auth = getIt<AuthStore>();
+    final user = auth.user;
+    final config = Environment.config;
+
+    Widget section(String title) => Padding(
+      padding: const EdgeInsets.fromLTRB(20, 24, 20, 8),
+      child: Text(title.toUpperCase(), style: AppText.eyebrow),
+    );
+    Widget tile(
+      String title, {
+      String? subtitle,
+      VoidCallback? onTap,
+      bool danger = false,
+      IconData? icon,
+    }) => ListTile(
+      minTileHeight: 52,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 20),
+      leading: icon == null
+          ? null
+          : Icon(
+              icon,
+              color: danger ? AppColors.crimson : AppColors.secondaryText,
+            ),
+      title: Text(
+        title,
+        style: AppText.body.copyWith(
+          fontSize: 16,
+          color: danger ? AppColors.crimson : null,
+        ),
+      ),
+      subtitle: subtitle == null ? null : Text(subtitle, style: AppText.meta),
+      onTap: onTap,
+    );
+
+    return Scaffold(
+      backgroundColor: AppColors.white,
+      appBar: AppBar(
+        backgroundColor: AppColors.white,
+        surfaceTintColor: Colors.transparent,
+        title: Text('Memory and access', style: AppText.title),
+        centerTitle: true,
+      ),
+      body: ListView(
+        children: [
+          section('Account'),
+          tile(
+            user?.name ?? 'Signed in with Google',
+            subtitle: user?.email,
+            icon: Icons.account_circle_outlined,
+          ),
+          section('Memory'),
+          tile(
+            'What Chingu remembers',
+            icon: Icons.favorite_border_rounded,
+            onTap: () => context.push(AppRoutes.memories),
+          ),
+          tile(
+            'Forget everything',
+            icon: Icons.auto_delete_outlined,
+            danger: true,
+            onTap: () async {
+              if (await _confirm(
+                context,
+                'Forget everything?',
+                'Chingu will forget every memory you saved. Your chats stay.',
+                'Forget all',
+              )) {
+                if (!context.mounted) return;
+                await _run(
+                  context,
+                  getIt<MemoryStore>().forgetAll,
+                  'All memories forgotten.',
+                );
+              }
+            },
+          ),
+          tile(
+            'Delete all chats and memories',
+            icon: Icons.delete_outline_rounded,
+            danger: true,
+            onTap: () async {
+              if (await _confirm(
+                context,
+                'Delete all chats and memories?',
+                'This can’t be undone. Your account stays.',
+                'Delete',
+              )) {
+                if (!context.mounted) return;
+                await _run(context, () async {
+                  await getIt<MemoryStore>().deleteAllData();
+                  getIt<ChatStore>().reset();
+                }, 'Chats and memories deleted.');
+              }
+            },
+          ),
+          section('Connected apps'),
+          tile(
+            'Nothing connected',
+            subtitle:
+                'Calendar (free/busy only) and grocery handoff are coming later.',
+            icon: Icons.link_off_rounded,
+          ),
+          if (config.showPrototypeTour) ...[
+            section('Coming soon'),
+            tile(
+              'Preview upcoming screens',
+              subtitle:
+                  'Movie picks, calendar, walk, dinner and grocery screens',
+              icon: Icons.slideshow_outlined,
+              onTap: () => context.push(AppRoutes.preview),
+            ),
+          ],
+          section('Account actions'),
+          tile(
+            'Sign out',
+            icon: Icons.logout_rounded,
+            onTap: () async {
+              await auth.signOut();
+              if (context.mounted) context.go(AppRoutes.signIn);
+            },
+          ),
+          tile(
+            'Delete my Chingu account',
+            icon: Icons.person_remove_outlined,
+            danger: true,
+            onTap: () async {
+              if (await _confirm(
+                context,
+                'Delete your Chingu account?',
+                'Your account, chats and memories will be deleted and you’ll be signed out everywhere.',
+                'Delete account',
+              )) {
+                try {
+                  await auth.deleteAccount();
+                  if (context.mounted) context.go(AppRoutes.signIn);
+                } on ApiException catch (e) {
+                  if (context.mounted) _snack(context, e.message);
+                }
+              }
+            },
+          ),
+          section('About'),
+          _HealthTile(env: config.name, baseUrl: config.baseUrl),
+          const SizedBox(height: 32),
+        ],
+      ),
+    );
+  }
+}
+
+class _HealthTile extends StatefulWidget {
+  const _HealthTile({required this.env, required this.baseUrl});
+  final String env;
+  final String baseUrl;
+
+  @override
+  State<_HealthTile> createState() => _HealthTileState();
+}
+
+class _HealthTileState extends State<_HealthTile> {
+  String? _status;
+
+  Future<void> _check() async {
+    setState(() => _status = 'Checking…');
+    try {
+      final h = await getIt<AuthApi>().health();
+      final data = h['status'] ?? h;
+      setState(
+        () => _status = 'Server: $data · model ${h['chatModel'] ?? '?'}',
+      );
+    } on ApiException catch (e) {
+      setState(() => _status = e.message);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => ListTile(
+    contentPadding: const EdgeInsets.symmetric(horizontal: 20),
+    leading: const Icon(
+      Icons.info_outline_rounded,
+      color: AppColors.secondaryText,
+    ),
+    title: Text(
+      'Chingu 0.1 · ${widget.env}',
+      style: AppText.body.copyWith(fontSize: 16),
+    ),
+    subtitle: Text(
+      _status ?? '${widget.baseUrl}\nTap to check the server',
+      style: AppText.meta,
+    ),
+    isThreeLine: _status == null,
+    onTap: _check,
+  );
+}

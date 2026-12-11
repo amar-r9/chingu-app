@@ -1,0 +1,6 @@
+// Google sign-in for iOS.
+// Set this to the REVERSED iOS OAuth client ID from Google Cloud, e.g. if the
+// client ID is 1234-abcd.apps.googleusercontent.com, use
+// com.googleusercontent.apps.1234-abcd
+// (Put the client ID itself in lib/config/environment.dart, GoogleClientIds.ios.)
+GOOGLE_REVERSED_CLIENT_ID = com.googleusercontent.apps.REPLACE_ME
