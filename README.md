@@ -44,33 +44,43 @@ The Android client needs no code change; Google matches it by package + SHA-1.
 The backend also needs the same client IDs (it returns `GOOGLE_SIGN_IN_OFF`
 until they are set).
 
+## Google Calendar setup (one time)
+
+Same Google Cloud project as the sign-in. No code change is needed.
+
+1. APIs & Services → Library: enable **Google Calendar API**.
+2. Google Auth Platform → Data Access: add the scope
+   `https://www.googleapis.com/auth/calendar.events`.
+3. Audience → Test users: add the Google accounts that will try it. Google must
+   verify the app before anyone else can connect without a warning.
+
 ## What's where
 
 | Screen | Code | Backend |
 |---|---|---|
 | Sign in with Google | `features/auth/view/sign_in_page.dart` | `POST /chingu/auth/google`, refresh, logout |
 | 01 Welcome | `features/onboarding/view/welcome_page.dart` | none |
-| 02 Interests | `features/onboarding/view/interests_page.dart` | none (picks stay in the session) |
-| 03 Memory choice | `features/onboarding/view/memory_choice_page.dart` | `POST /chingu/memories` only if the toggle is on |
+| 02 Interests | `features/onboarding/view/interests_page.dart` | `POST /chingu/memories` on Continue |
 | 04 First chat | `features/onboarding/view/first_chat_page.dart` | none |
-| 05 Chat home + live chat | `features/chat/view/chat_page.dart` | conversations, streamed messages (SSE) |
-| 08 Memory consent | `features/chat/view/memory_proposal_card.dart` | `approve` / `DELETE` on the Yes / No buttons only |
+| 05 Chat home + live chat | `features/chat/view/chat_page.dart` | conversations, streamed messages (SSE), `GET /chingu/suggestions` |
+| "Remembered", calendar and suggestion cards | `features/chat/view/action_cards.dart` | Undo: `DELETE /chingu/memories/{id}`, `POST /chingu/calendar/events/{id}/undo` |
+| Connect Google Calendar (Memories and Settings) | `features/calendar/` | the token goes along with each message |
 | 16 Memories | `features/memories/view/memories_page.dart` | `GET/PATCH/DELETE /chingu/memories` |
 | Settings | `features/settings/view/settings_page.dart` | forget all, delete data, sign out, delete account |
 | 06, 07, 09–15 | `features/preview/view/preview_screen_page.dart` | none: sample content |
 
-Screens 06, 07 and 09–15 need movie lookups, calendar and grocery handoff,
-which the backend doesn't have in phase 0. They are built natively with the
-spec's sample copy and reachable from Settings → "Preview upcoming screens"
-(hidden in the prod config). In the live chat, Chingu answers those requests
-in text.
+Screen 03 and the consent card of screen 08 are gone: Chingu remembers what
+people share without asking. Screens 06, 07 and 09–15 are still sample content,
+built natively with the spec's copy and reachable from Settings → "Preview upcoming screens"
+(hidden in the prod config).
 
-### Consent rules the app keeps
+### Rules the app keeps
 
-- Interests are saved only if "Remember my interests" is on and the user
-  taps Continue. Otherwise they go with each message as `sessionInterests`.
-- A memory proposal is saved only when the user taps "Yes, remember".
-- Nothing is booked, ordered or connected from the app.
+- Facts people share are remembered without a question. Each one shows as
+  "Remembered: ..." with Undo, and can be edited or deleted under Memories.
+- The calendar is used only after the user taps Connect and allows it at
+  Google. Added events show with Undo. Chingu never invites other people.
+- Nothing is bought, booked or sent to other people.
 
 ### Animations
 
@@ -85,8 +95,7 @@ fixed 72 × 72 frame. Reduced-motion shows a static pose.
 | idle blink | chat visible |
 | thinking | waiting for a reply (stops on the first words) |
 | interests selected | each new pick on screen 02 |
-| preference acknowledged | a reply that asks to remember something |
-| memory saved | after a memory save succeeds |
+| memory saved | a reply that remembered something |
 | permission connected | screen 11 preview |
 
 ## Development

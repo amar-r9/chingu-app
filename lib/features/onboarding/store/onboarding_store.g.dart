@@ -35,24 +35,6 @@ mixin _$OnboardingStore on OnboardingStoreBase, Store {
     });
   }
 
-  late final _$rememberAtom = Atom(
-    name: 'OnboardingStoreBase.remember',
-    context: context,
-  );
-
-  @override
-  bool get remember {
-    _$rememberAtom.reportRead();
-    return super.remember;
-  }
-
-  @override
-  set remember(bool value) {
-    _$rememberAtom.reportWrite(value, super.remember, () {
-      super.remember = value;
-    });
-  }
-
   late final _$interestsSavedAtom = Atom(
     name: 'OnboardingStoreBase.interestsSaved',
     context: context,
@@ -89,34 +71,14 @@ mixin _$OnboardingStore on OnboardingStoreBase, Store {
     });
   }
 
-  late final _$errorAtom = Atom(
-    name: 'OnboardingStoreBase.error',
+  late final _$savePicksAsyncAction = AsyncAction(
+    'OnboardingStoreBase.savePicks',
     context: context,
   );
 
   @override
-  String? get error {
-    _$errorAtom.reportRead();
-    return super.error;
-  }
-
-  @override
-  set error(String? value) {
-    _$errorAtom.reportWrite(value, super.error, () {
-      super.error = value;
-    });
-  }
-
-  late final _$continueWithChoiceAsyncAction = AsyncAction(
-    'OnboardingStoreBase.continueWithChoice',
-    context: context,
-  );
-
-  @override
-  Future<bool> continueWithChoice() {
-    return _$continueWithChoiceAsyncAction.run(
-      () => super.continueWithChoice(),
-    );
+  Future<void> savePicks() {
+    return _$savePicksAsyncAction.run(() => super.savePicks());
   }
 
   late final _$OnboardingStoreBaseActionController = ActionController(
@@ -161,30 +123,6 @@ mixin _$OnboardingStore on OnboardingStoreBase, Store {
   }
 
   @override
-  void setRemember(bool value) {
-    final _$actionInfo = _$OnboardingStoreBaseActionController.startAction(
-      name: 'OnboardingStoreBase.setRemember',
-    );
-    try {
-      return super.setRemember(value);
-    } finally {
-      _$OnboardingStoreBaseActionController.endAction(_$actionInfo);
-    }
-  }
-
-  @override
-  void continueWithoutSaving() {
-    final _$actionInfo = _$OnboardingStoreBaseActionController.startAction(
-      name: 'OnboardingStoreBase.continueWithoutSaving',
-    );
-    try {
-      return super.continueWithoutSaving();
-    } finally {
-      _$OnboardingStoreBaseActionController.endAction(_$actionInfo);
-    }
-  }
-
-  @override
   void reset() {
     final _$actionInfo = _$OnboardingStoreBaseActionController.startAction(
       name: 'OnboardingStoreBase.reset',
@@ -200,10 +138,8 @@ mixin _$OnboardingStore on OnboardingStoreBase, Store {
   String toString() {
     return '''
 selected: ${selected},
-remember: ${remember},
 interestsSaved: ${interestsSaved},
 saving: ${saving},
-error: ${error},
 hasSelection: ${hasSelection}
     ''';
   }

@@ -8,7 +8,6 @@ import '../../features/chat/view/chat_page.dart';
 import '../../features/memories/view/memories_page.dart';
 import '../../features/onboarding/view/first_chat_page.dart';
 import '../../features/onboarding/view/interests_page.dart';
-import '../../features/onboarding/view/memory_choice_page.dart';
 import '../../features/onboarding/view/welcome_page.dart';
 import '../../features/preview/view/preview_list_page.dart';
 import '../../features/preview/view/preview_screen_page.dart';
@@ -38,10 +37,6 @@ GoRouter createRouter({String initialLocation = AppRoutes.splash}) => GoRouter(
       path: AppRoutes.interests,
       builder: (_, s) =>
           InterestsPage(initialTopic: s.uri.queryParameters['topic']),
-    ),
-    GoRoute(
-      path: AppRoutes.memoryChoice,
-      builder: (_, _) => const MemoryChoicePage(),
     ),
     GoRoute(
       path: AppRoutes.firstChat,

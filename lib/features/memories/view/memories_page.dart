@@ -13,11 +13,12 @@ import '../../../core/network/api_exception.dart';
 import '../../../core/routes/app_routes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text.dart';
+import '../../calendar/view/calendar_connection.dart';
 import '../../chat/store/chat_store.dart';
 import '../data/memory_models.dart';
 import '../store/memory_store.dart';
 
-/// Screen 16: what the user asked Chingu to keep, and what's connected.
+/// Screen 16: what Chingu remembers, and what's connected.
 class MemoriesPage extends StatefulWidget {
   const MemoriesPage({super.key});
 
@@ -69,7 +70,7 @@ class _MemoriesPageState extends State<MemoriesPage> {
       onAttach: () {},
       children: [
         const AssistantBubble(
-          'Here’s what you asked me to keep and what’s connected. You can change or remove any of it.',
+          'Here’s what I’ve picked up about you and what’s connected. You can change or remove any of it.',
         ),
         const SizedBox(height: 14),
         ChinguCard(
@@ -78,7 +79,7 @@ class _MemoriesPageState extends State<MemoriesPage> {
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('MEMORIES · SAVED BY YOU', style: AppText.eyebrow),
+                  Text('MEMORIES · FROM OUR CHATS', style: AppText.eyebrow),
                   const SizedBox(height: 10),
                   Text(
                     'For future suggestions',
@@ -117,7 +118,7 @@ class _MemoriesPageState extends State<MemoriesPage> {
                     Padding(
                       padding: const EdgeInsets.symmetric(vertical: 12),
                       child: Text(
-                        'Nothing saved yet. I only remember things you ask me to keep.',
+                        'Nothing yet. Tell me what you love, who matters to you or what you’ve got planned, and I’ll keep it in mind.',
                         style: AppText.cardDescription.copyWith(fontSize: 14),
                       ),
                     )
@@ -165,36 +166,7 @@ class _MemoriesPageState extends State<MemoriesPage> {
             children: [
               Text('CONNECTED APPS', style: AppText.eyebrow),
               const SizedBox(height: 10),
-              Row(
-                children: [
-                  Container(
-                    width: 44,
-                    height: 44,
-                    decoration: BoxDecoration(
-                      color: AppColors.ivory,
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: const Icon(
-                      Icons.link_off_rounded,
-                      color: AppColors.secondaryText,
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text('Nothing connected', style: AppText.cardTitle),
-                        const SizedBox(height: 4),
-                        Text(
-                          'Calendar and grocery apps are coming later. No email or order history access.',
-                          style: AppText.cardDescription,
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
+              const CalendarConnection(),
             ],
           ),
         ),

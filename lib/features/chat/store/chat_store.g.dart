@@ -186,21 +186,93 @@ mixin _$ChatStore on ChatStoreBase, Store {
     });
   }
 
-  late final _$proposalsAtom = Atom(
-    name: 'ChatStoreBase.proposals',
+  late final _$activityAtom = Atom(
+    name: 'ChatStoreBase.activity',
     context: context,
   );
 
   @override
-  ObservableMap<String, ProposalState> get proposals {
-    _$proposalsAtom.reportRead();
-    return super.proposals;
+  String get activity {
+    _$activityAtom.reportRead();
+    return super.activity;
   }
 
   @override
-  set proposals(ObservableMap<String, ProposalState> value) {
-    _$proposalsAtom.reportWrite(value, super.proposals, () {
-      super.proposals = value;
+  set activity(String value) {
+    _$activityAtom.reportWrite(value, super.activity, () {
+      super.activity = value;
+    });
+  }
+
+  late final _$suggestionsAtom = Atom(
+    name: 'ChatStoreBase.suggestions',
+    context: context,
+  );
+
+  @override
+  ObservableList<Suggestion> get suggestions {
+    _$suggestionsAtom.reportRead();
+    return super.suggestions;
+  }
+
+  @override
+  set suggestions(ObservableList<Suggestion> value) {
+    _$suggestionsAtom.reportWrite(value, super.suggestions, () {
+      super.suggestions = value;
+    });
+  }
+
+  late final _$forgottenAtom = Atom(
+    name: 'ChatStoreBase.forgotten',
+    context: context,
+  );
+
+  @override
+  ObservableSet<String> get forgotten {
+    _$forgottenAtom.reportRead();
+    return super.forgotten;
+  }
+
+  @override
+  set forgotten(ObservableSet<String> value) {
+    _$forgottenAtom.reportWrite(value, super.forgotten, () {
+      super.forgotten = value;
+    });
+  }
+
+  late final _$eventsAtom = Atom(
+    name: 'ChatStoreBase.events',
+    context: context,
+  );
+
+  @override
+  ObservableMap<String, CalendarEvent> get events {
+    _$eventsAtom.reportRead();
+    return super.events;
+  }
+
+  @override
+  set events(ObservableMap<String, CalendarEvent> value) {
+    _$eventsAtom.reportWrite(value, super.events, () {
+      super.events = value;
+    });
+  }
+
+  late final _$removingAtom = Atom(
+    name: 'ChatStoreBase.removing',
+    context: context,
+  );
+
+  @override
+  ObservableSet<String> get removing {
+    _$removingAtom.reportRead();
+    return super.removing;
+  }
+
+  @override
+  set removing(ObservableSet<String> value) {
+    _$removingAtom.reportWrite(value, super.removing, () {
+      super.removing = value;
     });
   }
 
@@ -219,24 +291,6 @@ mixin _$ChatStore on ChatStoreBase, Store {
   set notice(String? value) {
     _$noticeAtom.reportWrite(value, super.notice, () {
       super.notice = value;
-    });
-  }
-
-  late final _$memoryFullAtom = Atom(
-    name: 'ChatStoreBase.memoryFull',
-    context: context,
-  );
-
-  @override
-  bool get memoryFull {
-    _$memoryFullAtom.reportRead();
-    return super.memoryFull;
-  }
-
-  @override
-  set memoryFull(bool value) {
-    _$memoryFullAtom.reportWrite(value, super.memoryFull, () {
-      super.memoryFull = value;
     });
   }
 
@@ -329,9 +383,12 @@ streaming: ${streaming},
 visibleReply: ${visibleReply},
 streamingCards: ${streamingCards},
 character: ${character},
-proposals: ${proposals},
+activity: ${activity},
+suggestions: ${suggestions},
+forgotten: ${forgotten},
+events: ${events},
+removing: ${removing},
 notice: ${notice},
-memoryFull: ${memoryFull},
 isEmpty: ${isEmpty},
 statusText: ${statusText}
     ''';

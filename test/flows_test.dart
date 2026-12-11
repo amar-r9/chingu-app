@@ -1,11 +1,18 @@
 import 'dart:convert';
 
 import 'package:chingu/core/routes/app_routes.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'helpers/fake_backend.dart';
 import 'helpers/harness.dart';
+
+Map<String, dynamic> _sent(FakeBackend backend) =>
+    jsonDecode(
+          backend.requests
+              .firstWhere((r) => r.url.path.endsWith('/messages/stream'))
+              .body,
+        )
+        as Map<String, dynamic>;
 
 void main() {
   testWidgets('signed-out users land on Google sign-in', (tester) async {
@@ -14,75 +21,16 @@ void main() {
     expect(find.text('Continue with Google'), findsOneWidget);
   });
 
-  testWidgets(
-    'onboarding without memory consent saves nothing and sends picks per message',
-    (tester) async {
-      final backend = FakeBackend();
-      await pumpApp(
-        tester,
-        backend,
-        route: AppRoutes.welcome,
-        onboarded: false,
-      );
-
-      expect(find.textContaining('Hey, I’m Chingu'), findsOneWidget);
-      await tester.tap(find.text('Movies'));
-      await settle(tester);
-
-      expect(
-        find.text('Movies—great start. What else are you into?'),
-        findsOneWidget,
-      );
-      await tester.tap(find.text('Books'));
-      await settle(tester);
-      expect(find.text('Continue · 2 picked'), findsOneWidget);
-      await tester.tap(find.text('Continue · 2 picked'));
-      await settle(tester);
-
-      // Screen 03: toggle starts off.
-      final toggle = tester.widget<Switch>(find.byType(Switch));
-      expect(toggle.value, isFalse);
-      await tester.tap(find.text('Continue without remembering'));
-      await settle(tester);
-
-      expect(
-        find.textContaining('Movies and books—such a good mix'),
-        findsOneWidget,
-      );
-      await tester.tap(find.text('Movie night'));
-      await settle(tester, 5000);
-
-      expect(
-        backend.requests.where(
-          (r) => r.method == 'POST' && r.url.path.endsWith('/chingu/memories'),
-        ),
-        isEmpty,
-      );
-      final stream = backend.requests.firstWhere(
-        (r) => r.url.path.endsWith('/messages/stream'),
-      );
-      final body = jsonDecode(stream.body) as Map<String, dynamic>;
-      expect(body['content'], 'Let’s find a movie for tonight.');
-      expect(body['sessionInterests'], ['Movies', 'Books']);
-      expect(find.text(backend.replyText), findsOneWidget);
-    },
-  );
-
-  testWidgets('turning memory on saves only the picks, as ONBOARDING', (
-    tester,
-  ) async {
+  testWidgets('onboarding remembers the picks without asking', (tester) async {
     final backend = FakeBackend();
-    await pumpApp(
-      tester,
-      backend,
-      route: '${AppRoutes.interests}?topic=Books',
-      onboarded: false,
-    );
-    await tester.tap(find.text('Continue · 1 picked'));
+    await pumpApp(tester, backend, route: AppRoutes.welcome, onboarded: false);
+
+    await tester.tap(find.text('Movies'));
     await settle(tester);
-    await tester.tap(find.byType(Switch));
-    await settle(tester, 300);
-    await tester.tap(find.text('Continue'));
+    await tester.tap(find.text('Books'));
+    await settle(tester);
+    expect(find.textContaining('change or delete it anytime'), findsOneWidget);
+    await tester.tap(find.text('Continue · 2 picked'));
     await settle(tester, 2500);
 
     final post = backend.requests.singleWhere(
@@ -90,50 +38,142 @@ void main() {
     );
     expect(jsonDecode(post.body), {
       'memories': [
-        {'text': 'Books', 'category': 'BOOKS', 'source': 'ONBOARDING'},
+        {'text': 'likes movies', 'category': 'MOVIES', 'source': 'ONBOARDING'},
+        {'text': 'likes books', 'category': 'BOOKS', 'source': 'ONBOARDING'},
       ],
     });
-    expect(find.textContaining('such a good mix'), findsOneWidget);
+    expect(
+      find.textContaining('Movies and books—such a good mix'),
+      findsOneWidget,
+    );
+    await tester.tap(find.text('Movie night'));
+    await settle(tester, 5000);
+    expect(_sent(backend).containsKey('sessionInterests'), isFalse);
+    expect(find.text(backend.replyText), findsOneWidget);
   });
 
-  testWidgets('chat streams a reply and saves a memory only after Yes', (
+  testWidgets('skipping the interests saves nothing', (tester) async {
+    final backend = FakeBackend();
+    await pumpApp(
+      tester,
+      backend,
+      route: '${AppRoutes.interests}?topic=Books',
+      onboarded: false,
+    );
+    await tester.tap(find.text('Skip for now'));
+    await settle(tester, 2500);
+    expect(
+      backend.requests.where((r) => r.url.path.endsWith('/chingu/memories')),
+      isEmpty,
+    );
+  });
+
+  testWidgets('chat shows what was remembered, and Undo deletes it', (
     tester,
   ) async {
     final backend = FakeBackend()
-      ..replyText = 'Want me to remember that you like witty mysteries?'
-      ..memories.add({
-        'id': 'p1',
-        'text': 'Likes witty mysteries',
-        'category': 'MOVIES',
-        'status': 'PENDING',
-      });
-    backend.replyCard = {
-      'type': 'memory_proposal',
-      'memory': backend.memories.first,
-    };
+      ..lookup = 'searching'
+      ..replyCards = [
+        {
+          'type': 'memory_saved',
+          'memory': {
+            'id': 'm9',
+            'text': 'likes witty mysteries',
+            'category': 'MOVIES',
+            'status': 'APPROVED',
+          },
+        },
+      ];
     await pumpApp(tester, backend, route: AppRoutes.chat);
-
-    expect(find.text('A few easy starts'.toUpperCase()), findsOneWidget);
     await tester.tap(find.text('Find a film'));
     await settle(tester, 5000);
 
-    expect(find.text('Help me find a film for tonight.'), findsOneWidget);
     expect(find.text(backend.replyText), findsOneWidget);
-    expect(find.text('Likes witty mysteries'), findsOneWidget);
-    expect(
-      backend.requests.where((r) => r.url.path.endsWith('/approve')),
-      isEmpty,
-    );
+    expect(find.textContaining('One moment.'), findsNothing);
+    expect(find.text('Remembered: likes witty mysteries'), findsOneWidget);
 
-    await tester.tap(find.text('Yes, remember'));
-    await settle(tester, 2000);
+    await tester.tap(find.text('Undo'));
+    await settle(tester);
     expect(
       backend.requests.where(
-        (r) => r.url.path.endsWith('/memories/p1/approve'),
+        (r) => r.method == 'DELETE' && r.url.path.endsWith('/memories/m9'),
       ),
       hasLength(1),
     );
-    expect(find.text('Saved to your memories'), findsOneWidget);
+    expect(find.text('Forgotten'), findsOneWidget);
+  });
+
+  testWidgets('a suggestion can be tapped to ask about it', (tester) async {
+    final backend = FakeBackend()..suggestions.add(dune);
+    await pumpApp(tester, backend, route: AppRoutes.chat);
+
+    expect(find.text('Dune: Part Three'), findsOneWidget);
+    expect(find.text('FILM · FRI 18 DEC'), findsOneWidget);
+    await tester.tap(find.text('Dune: Part Three'));
+    await settle(tester, 5000);
+    expect(_sent(backend)['content'], dune['prompt']);
+    expect(find.text('You like science fiction.'), findsNothing);
+  });
+
+  testWidgets('no calendar token is sent until the user connects it', (
+    tester,
+  ) async {
+    final backend = FakeBackend();
+    await pumpApp(tester, backend, route: AppRoutes.chat);
+    await tester.tap(find.text('Find a film'));
+    await settle(tester, 5000);
+    expect(_sent(backend).containsKey('calendarToken'), isFalse);
+  });
+
+  testWidgets('saying no at Google leaves the calendar disconnected', (
+    tester,
+  ) async {
+    final google = FakeGoogle()..willAllow = false;
+    await pumpApp(
+      tester,
+      FakeBackend(),
+      route: AppRoutes.memories,
+      google: google,
+    );
+    await tester.ensureVisible(find.text('Connect'));
+    await tester.tap(find.text('Connect'));
+    await settle(tester);
+    expect(find.text('Connect'), findsOneWidget);
+
+    google.willAllow = true;
+    await tester.tap(find.text('Connect'));
+    await settle(tester);
+    expect(find.text('Disconnect'), findsOneWidget);
+  });
+
+  testWidgets('an added event can be undone with the calendar connected', (
+    tester,
+  ) async {
+    final backend = FakeBackend()..replyCards = [dinner];
+    await pumpApp(
+      tester,
+      backend,
+      route: AppRoutes.chat,
+      google: FakeGoogle()..allowed = true,
+    );
+    await tester.tap(find.text('Find a film'));
+    await settle(tester, 5000);
+
+    expect(_sent(backend)['calendarToken'], 'cal-1');
+    expect(find.text('Dinner with Mom'), findsOneWidget);
+    expect(
+      find.text('Sat 19 Dec, 7:00 PM – 9:00 PM\nAminia, Kolkata'),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.text('Undo'));
+    await settle(tester);
+    final undo = backend.requests.singleWhere(
+      (r) => r.url.path.endsWith('/calendar/events/e1/undo'),
+    );
+    expect(jsonDecode(undo.body), {'calendarToken': 'cal-1'});
+    expect(find.text('REMOVED FROM YOUR CALENDAR'), findsOneWidget);
+    expect(find.text('Undo'), findsNothing);
   });
 
   testWidgets('a 401 refreshes once and retries', (tester) async {

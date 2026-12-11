@@ -11,7 +11,11 @@ class FakeBackend {
   final memories = <Map<String, dynamic>>[];
   String replyText =
       'A movie night sounds fun. Want a clever mystery with a little humor?';
-  Map<String, dynamic>? replyCard;
+  List<Map<String, dynamic>> replyCards = [];
+
+  /// Sent before the reply, as when Chingu looks something up first.
+  String? lookup;
+  final suggestions = <Map<String, dynamic>>[];
   int refreshCalls = 0;
   bool expireAccessOnce = false;
 
@@ -93,7 +97,7 @@ class FakeBackend {
         'id': 'm${list.length + 2}',
         'role': 'ASSISTANT',
         'content': replyText,
-        'cards': [?replyCard],
+        'cards': replyCards,
       };
       list
         ..add(user)
@@ -102,13 +106,19 @@ class FakeBackend {
       final sse = StringBuffer()
         ..write('event: state\ndata: {"state":"thinking"}\n\n')
         ..write(
+          lookup == null
+              ? ''
+              : 'event: delta\ndata: {"text":"One moment."}\n\n'
+                    'event: state\ndata: {"state":"$lookup"}\n\n',
+        )
+        ..write(
           'event: delta\ndata: ${jsonEncode({'text': replyText.substring(0, half)})}\n\n',
         )
         ..write(
           'event: delta\ndata: ${jsonEncode({'text': replyText.substring(half)})}\n\n',
         );
-      if (replyCard != null) {
-        sse.write('event: card\ndata: ${jsonEncode(replyCard)}\n\n');
+      for (final card in replyCards) {
+        sse.write('event: card\ndata: ${jsonEncode(card)}\n\n');
       }
       sse.write(
         'event: done\ndata: ${jsonEncode({'userMessage': user, 'reply': reply})}\n\n',
@@ -134,18 +144,20 @@ class FakeBackend {
       }
       return _json(_ok(null), 201);
     }
-    final approve = RegExp(
-      r'^/chingu/memories/([^/]+)/approve$',
-    ).firstMatch(path);
-    if (approve != null) {
-      final mem = memories.firstWhere((x) => x['id'] == approve.group(1));
-      mem['status'] = 'APPROVED';
-      return _json(_ok(mem));
-    }
     final one = RegExp(r'^/chingu/memories/([^/]+)$').firstMatch(path);
     if (one != null && m == 'DELETE') {
       memories.removeWhere((x) => x['id'] == one.group(1));
       return http.Response('', 204);
+    }
+    if (path == '/chingu/suggestions') return _json(_ok(suggestions));
+    final undo = RegExp(
+      r'^/chingu/calendar/events/([^/]+)/undo$',
+    ).firstMatch(path);
+    if (undo != null) {
+      final event = replyCards.firstWhere(
+        (c) => (c['event'] as Map?)?['id'] == undo.group(1),
+      )['event'];
+      return _json(_ok({...event as Map, 'removed': true}));
     }
     if (path == '/chingu/me') {
       return _json(
@@ -159,3 +171,49 @@ class FakeBackend {
     }, 404);
   });
 }
+
+const dune = {
+  'kind': 'MOVIE',
+  'title': 'Dune: Part Three',
+  'date': '2026-12-18',
+  'detail': 'Science fiction',
+  'reason': 'You like science fiction.',
+  'url': 'https://en.wikipedia.org/wiki/Dune:_Part_Three',
+  'source': 'Wikipedia',
+  'prompt': 'Tell me about Dune: Part Three.',
+};
+
+const match = {
+  'kind': 'SPORT',
+  'title': 'India vs Sri Lanka',
+  'date': '2026-12-20',
+  'startsAt': '2026-12-20T13:30:00Z',
+  'detail': 'Cricket',
+  'reason': 'You follow Indian cricket.',
+  'source': 'TheSportsDB',
+  'prompt': 'Tell me about India vs Sri Lanka.',
+};
+
+const dinner = {
+  'type': 'calendar_event',
+  'event': {
+    'id': 'e1',
+    'title': 'Dinner with Mom',
+    'start': '2026-12-19T19:00',
+    'end': '2026-12-19T21:00',
+    'timeZone': 'Asia/Kolkata',
+    'location': 'Aminia, Kolkata',
+    'link': 'https://calendar.google.com/event?eid=1',
+    'removed': false,
+  },
+};
+
+const remembered = {
+  'type': 'memory_saved',
+  'memory': {
+    'id': 'm9',
+    'text': 'likes witty mysteries that aren’t too dark',
+    'category': 'MOVIES',
+    'status': 'APPROVED',
+  },
+};

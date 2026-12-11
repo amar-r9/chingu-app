@@ -1,21 +1,15 @@
 import '../../../core/network/api_client.dart';
 import 'memory_models.dart';
 
-/// Memories the user agrees to (FLUTTER_API.md section 5). Never call
-/// [approve] or [create] unless the user just tapped for it.
+/// What Chingu remembers (FLUTTER_API.md section 5). Facts shared in chat are
+/// saved by the server; [create] is for onboarding picks.
 class MemoryApi {
   MemoryApi(this._client);
 
   final ApiClient _client;
 
-  Future<List<Memory>> approved() => _list(null);
-  Future<List<Memory>> pending() => _list('PENDING');
-
-  Future<List<Memory>> _list(String? status) async {
-    final data = await _client.get(
-      '/chingu/memories',
-      query: status == null ? null : {'status': status},
-    );
+  Future<List<Memory>> approved() async {
+    final data = await _client.get('/chingu/memories');
     final list = data is List
         ? data
         : (data is Map ? data['content'] as List? : null) ?? [];
@@ -25,12 +19,7 @@ class MemoryApi {
         .toList();
   }
 
-  Future<Memory?> approve(String id) async {
-    final data = await _client.post('/chingu/memories/$id/approve');
-    return data is Map ? Memory.fromJson(data.cast<String, dynamic>()) : null;
-  }
-
-  /// "No" on a proposal, or "Forget this". Deleted for good.
+  /// "Forget this", or Undo in the chat. Deleted for good.
   Future<void> forget(String id) => _client.delete('/chingu/memories/$id');
 
   Future<Memory?> edit(String id, String text) async {
@@ -41,7 +30,7 @@ class MemoryApi {
     return data is Map ? Memory.fromJson(data.cast<String, dynamic>()) : null;
   }
 
-  /// Memories the user chose themselves (1-20). Repeats are skipped.
+  /// 1-20 at a time. Repeats are skipped.
   Future<void> create(
     List<({String text, String? category})> items, {
     String source = 'USER',

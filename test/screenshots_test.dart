@@ -3,9 +3,7 @@
 // Output: test/screenshots/*.png (not committed).
 import 'dart:io';
 
-import 'package:chingu/core/di/di.dart';
 import 'package:chingu/core/routes/app_routes.dart';
-import 'package:chingu/features/onboarding/store/onboarding_store.dart';
 import 'package:chingu/features/preview/view/preview_screen_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -45,29 +43,16 @@ void main() {
     await _shot(t, '02-interests');
   }, skip: _skip);
 
-  testWidgets('03 memory choice', (t) async {
-    await pumpApp(t, FakeBackend(), route: AppRoutes.splash);
-    getIt<OnboardingStore>()
-      ..preselect('Movies')
-      ..preselect('Books')
-      ..preselect('Gardening');
-    await pumpApp(t, FakeBackend(), route: AppRoutes.memoryChoice);
-    getIt<OnboardingStore>()
-      ..preselect('Movies')
-      ..preselect('Books')
-      ..preselect('Gardening');
-    await settle(t, 500);
-    await _shot(t, '03-memory-choice');
-  }, skip: _skip);
-
   testWidgets('04 first chat', (t) async {
-    await pumpApp(t, FakeBackend(), route: AppRoutes.memoryChoice);
-    getIt<OnboardingStore>()
-      ..preselect('Movies')
-      ..preselect('Books')
-      ..preselect('Gardening');
-    await t.tap(find.text('Continue without remembering'));
-    await settle(t, 1500);
+    await pumpApp(
+      t,
+      FakeBackend(),
+      route: '${AppRoutes.interests}?topic=Movies',
+    );
+    await t.tap(find.text('Books'));
+    await settle(t, 500);
+    await t.tap(find.text('Continue · 2 picked'));
+    await settle(t, 2000);
     await _shot(t, '04-first-chat');
   }, skip: _skip);
 
@@ -76,29 +61,38 @@ void main() {
     await _shot(t, '05-chat-home');
   }, skip: _skip);
 
-  testWidgets('05b live chat with memory question', (t) async {
+  testWidgets('05a chat home with suggestions', (t) async {
+    await pumpApp(
+      t,
+      FakeBackend()..suggestions.addAll([dune, match]),
+      route: AppRoutes.chat,
+    );
+    await t.drag(find.byType(Scrollable).first, const Offset(0, -260));
+    await settle(t, 500);
+    await _shot(t, '05a-suggestions');
+  }, skip: _skip);
+
+  testWidgets('05b live chat with cards', (t) async {
     final b = FakeBackend()
-      ..replyText =
-          'Glad it landed! Want me to remember that you like witty mysteries that aren’t too dark?'
-      ..memories.add({
-        'id': 'p1',
-        'text': 'Likes witty mysteries that aren’t too dark',
-        'category': 'MOVIES',
-        'status': 'PENDING',
-      });
-    b.replyCard = {'type': 'memory_proposal', 'memory': b.memories.first};
-    await pumpApp(t, b, route: AppRoutes.chat);
+      ..replyText = 'Done. Dinner with Mom is in your calendar for Saturday.'
+      ..replyCards = [remembered, dinner];
+    await pumpApp(
+      t,
+      b,
+      route: AppRoutes.chat,
+      google: FakeGoogle()..allowed = true,
+    );
     await t.enterText(
       find.byType(TextField),
-      'See How They Run was a fun pick. The humor was perfect.',
+      'Dinner with Mom on Saturday at 7, then a witty mystery.',
     );
     await settle(t, 300);
     await t.tap(find.bySemanticsLabel('Send message'));
     await settle(t, 5000);
     await _shot(t, '05b-live-chat');
-    await t.tap(find.text('Yes, remember'));
+    await t.tap(find.text('Undo').last);
     await settle(t, 600);
-    await _shot(t, '08-live-memory-saved');
+    await _shot(t, '05c-event-undone');
   }, skip: _skip);
 
   for (final p in previewScreens) {

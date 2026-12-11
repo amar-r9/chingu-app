@@ -2,10 +2,9 @@ class AppRoutes {
   static const splash = '/';
   static const signIn = '/sign-in';
 
-  // Onboarding, screens 01-04
+  // Onboarding, screens 01, 02 and 04
   static const welcome = '/welcome';
   static const interests = '/interests';
-  static const memoryChoice = '/memory-choice';
   static const firstChat = '/first-chat';
 
   // Screen 05 (and the live chat)

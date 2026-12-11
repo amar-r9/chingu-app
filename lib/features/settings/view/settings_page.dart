@@ -9,6 +9,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text.dart';
 import '../../auth/data/auth_api.dart';
 import '../../auth/store/auth_store.dart';
+import '../../calendar/view/calendar_connection.dart';
 import '../../chat/store/chat_store.dart';
 import '../../memories/store/memory_store.dart';
 
@@ -128,7 +129,7 @@ class SettingsPage extends StatelessWidget {
               if (await _confirm(
                 context,
                 'Forget everything?',
-                'Chingu will forget every memory you saved. Your chats stay.',
+                'Chingu will forget everything it knows about you. Your chats stay.',
                 'Forget all',
               )) {
                 if (!context.mounted) return;
@@ -160,11 +161,9 @@ class SettingsPage extends StatelessWidget {
             },
           ),
           section('Connected apps'),
-          tile(
-            'Nothing connected',
-            subtitle:
-                'Calendar (free/busy only) and grocery handoff are coming later.',
-            icon: Icons.link_off_rounded,
+          const Padding(
+            padding: EdgeInsets.fromLTRB(20, 4, 8, 4),
+            child: CalendarConnection(),
           ),
           if (config.showPrototypeTour) ...[
             section('Coming soon'),

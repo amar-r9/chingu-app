@@ -1,19 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_mobx/flutter_mobx.dart';
-import 'package:go_router/go_router.dart';
 
 import '../../../common/widgets/bubbles.dart';
 import '../../../common/widgets/buttons.dart';
 import '../../../common/widgets/chat_scaffold.dart';
 import '../../../core/di/di.dart';
-import '../../../core/routes/app_routes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text.dart';
 import '../../auth/store/auth_store.dart';
+import '../../calendar/store/calendar_store.dart';
 import '../data/chat_models.dart';
 import '../store/chat_store.dart';
+import 'action_cards.dart';
 import 'chat_menu.dart';
-import 'memory_proposal_card.dart';
 import 'typing_bubble.dart';
 
 /// Screen 05 (chat home) and the live conversation with Chingu.
@@ -71,6 +70,8 @@ class _ChatPageState extends State<ChatPage> {
   @override
   void initState() {
     super.initState();
+    final user = getIt<AuthStore>().user;
+    if (user != null) getIt<CalendarStore>().load(user.id);
     store.init();
   }
 
@@ -137,6 +138,7 @@ class _ChatPageState extends State<ChatPage> {
       AssistantBubble(
         'Hey${name == null ? '' : ' $name'}, good to see you. What would make tonight feel good?',
       ),
+      ..._suggestions(),
       const SizedBox(height: 32),
       const Eyebrow('A few easy starts'),
       TileGrid(
@@ -154,6 +156,17 @@ class _ChatPageState extends State<ChatPage> {
     ];
   }
 
+  List<Widget> _suggestions() => [
+    if (store.suggestions.isNotEmpty) ...[
+      const SizedBox(height: 28),
+      const Eyebrow('Coming up for you'),
+      for (final s in store.suggestions) ...[
+        SuggestionCard(item: s, onTap: () => store.send(s.prompt)),
+        gap8,
+      ],
+    ],
+  ];
+
   List<Widget> _conversation() {
     final out = <Widget>[];
     for (final m in store.messages) {
@@ -167,9 +180,7 @@ class _ChatPageState extends State<ChatPage> {
               )
             : AssistantBubble(m.content),
       );
-      for (final c in m.cards.where((c) => c.isMemoryProposal)) {
-        out.addAll([gap12, _proposal(c)]);
-      }
+      out.addAll(_cards(m.cards));
     }
     if (store.streaming) {
       out.add(gap12);
@@ -178,22 +189,31 @@ class _ChatPageState extends State<ChatPage> {
             ? const TypingBubble()
             : AssistantBubble(store.visibleReply),
       );
-      for (final c in store.streamingCards.where((c) => c.isMemoryProposal)) {
-        out.addAll([gap12, _proposal(c)]);
-      }
+      out.addAll(_cards(store.streamingCards));
+    } else {
+      out.addAll(_suggestions());
     }
     return out;
   }
 
-  Widget _proposal(ChatCard card) {
-    final mem = card.memory!;
-    return MemoryProposalCard(
-      memory: mem,
-      state: store.proposals[mem.id] ?? ProposalState.pending,
-      onYes: () => store.approve(mem),
-      onNo: () => store.decline(mem),
-    );
-  }
+  List<Widget> _cards(List<ChatCard> cards) => [
+    for (final c in cards)
+      if (c.isRemembered) ...[
+        gap8,
+        RememberedCard(
+          memory: c.memory!,
+          undone: store.forgotten.contains(c.memory!.id),
+          onUndo: () => store.undoMemory(c.memory!),
+        ),
+      ] else if (c.isCalendarEvent) ...[
+        gap12,
+        CalendarEventCard(
+          event: store.events[c.event!.id] ?? c.event!,
+          busy: store.removing.contains(c.event!.id),
+          onUndo: () => store.undoEvent(c.event!),
+        ),
+      ],
+  ];
 
   Widget _notice() {
     return Container(
@@ -229,17 +249,6 @@ class _ChatPageState extends State<ChatPage> {
               ),
             ],
           ),
-          if (store.memoryFull)
-            Align(
-              alignment: Alignment.centerRight,
-              child: TextButton(
-                onPressed: () => context.push(AppRoutes.memories),
-                child: Text(
-                  'Open memories',
-                  style: AppText.button.copyWith(color: AppColors.crimson),
-                ),
-              ),
-            ),
         ],
       ),
     );

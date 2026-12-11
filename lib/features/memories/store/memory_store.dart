@@ -6,7 +6,7 @@ import '../data/memory_models.dart';
 
 part 'memory_store.g.dart';
 
-/// Screen 16: what the user asked Chingu to keep.
+/// Screen 16: what Chingu remembers.
 class MemoryStore = MemoryStoreBase with _$MemoryStore;
 
 abstract class MemoryStoreBase with Store {

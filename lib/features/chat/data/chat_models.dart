@@ -1,3 +1,4 @@
+import '../../calendar/data/calendar_models.dart';
 import '../../memories/data/memory_models.dart';
 
 class Conversation {
@@ -16,22 +17,61 @@ class Conversation {
 
 /// A card under an assistant reply. Unknown types are kept but not shown.
 class ChatCard {
-  ChatCard({required this.type, this.memory, this.raw = const {}});
+  ChatCard({required this.type, this.memory, this.event});
 
   final String type;
   final Memory? memory;
-  final Map<String, dynamic> raw;
+  final CalendarEvent? event;
 
-  bool get isMemoryProposal => type == 'memory_proposal' && memory != null;
+  bool get isRemembered => type == 'memory_saved' && memory != null;
+  bool get isCalendarEvent => type == 'calendar_event' && event != null;
 
   factory ChatCard.fromJson(Map<String, dynamic> j) {
     final m = j['memory'];
+    final e = j['event'];
     return ChatCard(
       type: j['type'] as String? ?? 'unknown',
       memory: m is Map ? Memory.fromJson(m.cast<String, dynamic>()) : null,
-      raw: j,
+      event: e is Map ? CalendarEvent.fromJson(e.cast()) : null,
     );
   }
+}
+
+/// Something real coming up, picked for the user.
+class Suggestion {
+  Suggestion({
+    required this.kind,
+    required this.title,
+    required this.reason,
+    required this.prompt,
+    this.date,
+    this.startsAt,
+    this.url,
+    this.source,
+  });
+
+  /// MOVIE, SHOW, SPORT or EVENT.
+  final String kind;
+  final String title;
+  final String reason;
+
+  /// Sent as the user's message when they tap it.
+  final String prompt;
+  final DateTime? date;
+  final DateTime? startsAt;
+  final String? url;
+  final String? source;
+
+  factory Suggestion.fromJson(Map<String, dynamic> j) => Suggestion(
+    kind: j['kind'] as String? ?? '',
+    title: j['title'] as String? ?? '',
+    reason: j['reason'] as String? ?? '',
+    prompt: j['prompt'] as String? ?? 'Tell me more about ${j['title']}.',
+    date: DateTime.tryParse(j['date'] as String? ?? ''),
+    startsAt: DateTime.tryParse(j['startsAt'] as String? ?? ''),
+    url: j['url'] as String?,
+    source: j['source'] as String?,
+  );
 }
 
 enum ChatRole { user, assistant }

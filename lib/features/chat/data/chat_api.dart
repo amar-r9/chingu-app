@@ -41,16 +41,28 @@ class ChatApi {
     String conversationId, {
     required String content,
     String? timezone,
+    String? calendarToken,
     List<String> sessionInterests = const [],
   }) => _client.postStream(
     '/chingu/conversations/$conversationId/messages/stream',
     body: {
       'content': content,
       'timezone': ?timezone,
+      'calendarToken': ?calendarToken,
       if (sessionInterests.isNotEmpty)
         'sessionInterests': sessionInterests.take(12).toList(),
     },
   );
+
+  /// Upcoming things that fit the user. Can take a while the first time each
+  /// day; empty until Chingu knows something about them.
+  Future<List<Suggestion>> suggestions({String? timezone}) async {
+    final data = await _client.get(
+      '/chingu/suggestions',
+      query: {'timezone': ?timezone},
+    );
+    return _content(data).map(Suggestion.fromJson).toList();
+  }
 
   List<Map<String, dynamic>> _content(Object? data) {
     final list = data is Map
