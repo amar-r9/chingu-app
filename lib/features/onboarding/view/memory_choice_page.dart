@@ -26,7 +26,9 @@ class MemoryChoicePage extends StatefulWidget {
 
 class _MemoryChoicePageState extends State<MemoryChoicePage> {
   final store = getIt<OnboardingStore>();
-  var _animation = ChinguAnimation.idleBlink;
+
+  /// Screen 03 opens with Chingu looking over the picks.
+  var _animation = ChinguAnimation.summaryReview;
 
   Future<void> _continue() async {
     if (!store.remember) {
@@ -60,8 +62,11 @@ class _MemoryChoicePageState extends State<MemoryChoicePage> {
     return ChatScaffold(
       animation: _animation,
       onAnimationDone: () {
-        if (_animation == ChinguAnimation.memorySaved && mounted) {
+        if (!mounted) return;
+        if (_animation == ChinguAnimation.memorySaved) {
           context.push(AppRoutes.firstChat);
+        } else if (_animation == ChinguAnimation.summaryReview) {
+          setState(() => _animation = ChinguAnimation.idleBlink);
         }
       },
       onSend: (text) => finishOnboarding(context, message: text),

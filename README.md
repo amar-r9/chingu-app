@@ -104,11 +104,22 @@ fixed 72 × 72 frame. Reduced-motion shows a static pose.
 | Animation | When |
 |---|---|
 | welcome wave | screen 01, once, holds the last frame |
-| idle blink | chat visible |
+| idle blink | chat visible, when no scene fits |
 | thinking | waiting for a reply (stops on the first words) |
 | interests selected | each new pick on screen 02 |
-| memory saved | after the user taps Yes, remember |
-| permission connected | screen 11 preview |
+| summary review | screen 03 opens, once |
+| preference acknowledged | a "Remember this?" question arrives |
+| memory saved | after the user taps Yes, remember (or turns memory on at screen 03) |
+| permission connected | Google confirms the calendar connection |
+
+Scenes loop in the header while a matching idea is on screen and stop when
+the user sends the next message (`sceneFor` / `sceneForKind` in
+`chingu_animation.dart`): movie night (films, shows), book discovery, music
+discovery (headset on once, then a 6-7-8-7 sway), live show (gigs, sport),
+planning a meetup (plans, any "Add to your calendar?" card), evening walk,
+balcony gardening, cooking with music (dinner, recipes), grocery shopping,
+food ordering. The preview screens 06-15 use the scene of their story. The
+handoff's timing files and screen specs are in `docs/handoff/`.
 
 ## Development
 

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_mobx/flutter_mobx.dart';
 import 'package:go_router/go_router.dart';
+import 'package:mobx/mobx.dart';
 
 import '../../../common/widgets/back_button.dart';
 import '../../../common/widgets/bubbles.dart';
@@ -13,6 +14,7 @@ import '../../../core/network/api_exception.dart';
 import '../../../core/routes/app_routes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text.dart';
+import '../../calendar/store/calendar_store.dart';
 import '../../calendar/view/calendar_connection.dart';
 import '../../chat/store/chat_store.dart';
 import '../data/memory_models.dart';
@@ -28,11 +30,25 @@ class MemoriesPage extends StatefulWidget {
 
 class _MemoriesPageState extends State<MemoriesPage> {
   final store = getIt<MemoryStore>();
+  var _animation = ChinguAnimation.idleBlink;
+  late final ReactionDisposer _onConnect;
 
   @override
   void initState() {
     super.initState();
     store.load();
+    // Spec 11: a little celebration once Google confirms the calendar.
+    _onConnect = reaction((_) => getIt<CalendarStore>().connected, (bool on) {
+      if (on && mounted) {
+        setState(() => _animation = ChinguAnimation.permissionConnected);
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _onConnect();
+    super.dispose();
   }
 
   void _snack(String text) => ScaffoldMessenger.of(context)
@@ -61,7 +77,9 @@ class _MemoriesPageState extends State<MemoriesPage> {
   @override
   Widget build(BuildContext context) {
     return ChatScaffold(
-      animation: ChinguAnimation.idleBlink,
+      animation: _animation,
+      onAnimationDone: () =>
+          setState(() => _animation = ChinguAnimation.idleBlink),
       headerLeading: const ChinguBackButton(),
       onSend: (text) {
         getIt<ChatStore>().queue(text);

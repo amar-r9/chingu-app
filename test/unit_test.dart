@@ -70,6 +70,51 @@ void main() {
       expect(a.frameAt(a.totalMs + 10), 0);
       expect(a.frameAt(2250), 2);
     });
+
+    test('headset puts it on once, then sways 6-7-8-7 on a loop', () {
+      const a = ChinguAnimation.musicDiscovery;
+      expect(a.frameAt(0), 0);
+      expect(a.frameAt(1100), 6); // inside the 950 ms hold
+      expect(a.frameAt(2020), 6); // first sway step
+      expect(a.frameAt(2020 + 260), 7);
+      expect(a.frameAt(2020 + 580), 8);
+      expect(a.frameAt(2020 + 900), 7);
+      expect(a.frameAt(2020 + 1220), 6); // loops without the intro
+      expect(a.restingFrame, 6);
+    });
+
+    test('all 18 handoff animations are wired', () {
+      expect(ChinguAnimation.values, hasLength(18));
+      for (final a in ChinguAnimation.values) {
+        expect(a.frames?.length ?? a.steps, a.steps, reason: a.name);
+      }
+    });
+
+    test('scenes follow what the chat is about', () {
+      expect(
+        sceneFor('Help me find a film for tonight.'),
+        ChinguAnimation.movieNight,
+      );
+      expect(
+        sceneFor('Help me pick a good book.'),
+        ChinguAnimation.bookDiscovery,
+      );
+      expect(
+        sceneFor('Make me a playlist for focus'),
+        ChinguAnimation.musicDiscovery,
+      );
+      expect(
+        sceneFor('Thai for dinner, nothing too spicy'),
+        ChinguAnimation.cookingWithMusic,
+      );
+      expect(sceneFor('Order from Swiggy?'), ChinguAnimation.foodOrdering);
+      expect(sceneFor('hi'), isNull);
+      expect(
+        sceneFor('hi', 'An evening walk by the lake?'),
+        ChinguAnimation.eveningWalk,
+      );
+      expect(sceneForKind('SPORT'), ChinguAnimation.liveShow);
+    });
   });
 
   test('simple markdown makes *title* bold and drops the stars', () {

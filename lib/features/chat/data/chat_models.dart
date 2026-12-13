@@ -57,7 +57,7 @@ class Suggestion {
     this.source,
   });
 
-  /// MOVIE, SHOW, SPORT or EVENT.
+  /// MOVIE, SHOW, SPORT, EVENT, BOOK or PLAYLIST.
   final String kind;
   final String title;
   final String reason;

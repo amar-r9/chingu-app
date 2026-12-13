@@ -68,9 +68,19 @@ abstract class ChatStoreBase with Store {
   @observable
   ObservableList<ChatCard> streamingCards = ObservableList<ChatCard>();
 
-  /// The header animation. One-shots return to idle via [onAnimationDone].
+  /// The header animation. One-shots return to [_rest] via [onAnimationDone].
   @observable
   ChinguAnimation character = ChinguAnimation.idleBlink;
+
+  /// What the header goes back to after a one-shot: the scene for the idea
+  /// on screen, or idle. Cleared when the user moves on.
+  ChinguAnimation _rest = ChinguAnimation.idleBlink;
+
+  @action
+  void _settle(ChinguAnimation rest) {
+    _rest = rest;
+    if (character.loop) character = rest;
+  }
 
   /// What Chingu is busy with: thinking, searching or calendar.
   @observable
@@ -176,7 +186,12 @@ abstract class ChatStoreBase with Store {
     try {
       final found = await api.suggestions(timezone: await deviceTimezone());
       if (streaming || messages.length != before) return; // moved on
-      runInAction(() => suggestions = ObservableList.of(found));
+      runInAction(() {
+        suggestions = ObservableList.of(found);
+        if (found.isNotEmpty) {
+          _settle(sceneForKind(found.first.kind) ?? ChinguAnimation.idleBlink);
+        }
+      });
     } catch (e) {
       debugPrint('[Chingu] no suggestions: $e');
     }
@@ -226,6 +241,7 @@ abstract class ChatStoreBase with Store {
       visibleReply = '';
       activity = 'thinking';
       streamingCards.clear();
+      _rest = ChinguAnimation.idleBlink; // the user moved on
       character = ChinguAnimation.thinking;
     });
     _buffer = '';
@@ -256,7 +272,10 @@ abstract class ChatStoreBase with Store {
           case 'delta':
             _buffer += e.data['text'] as String? ?? '';
             if (character == ChinguAnimation.thinking) {
-              runInAction(() => character = ChinguAnimation.idleBlink);
+              runInAction(
+                () => character =
+                    sceneFor(temp.content) ?? ChinguAnimation.idleBlink,
+              );
             }
             _startTyper();
           case 'card':
@@ -305,6 +324,10 @@ abstract class ChatStoreBase with Store {
       final msg = ChatMessage.fromJson(reply.cast<String, dynamic>());
       messages.add(msg);
       _syncProposals([msg]);
+      _rest = msg.cards.any((c) => c.isCalendarProposal)
+          ? ChinguAnimation.planningAMeetup
+          : sceneFor(temp.content, msg.content) ?? ChinguAnimation.idleBlink;
+      character = _rest;
       if (msg.cards.any((c) => c.isMemoryProposal)) {
         character = ChinguAnimation.preferenceAcknowledged;
       } else if (msg.cards.any((c) => c.isRemembered)) {
@@ -340,6 +363,7 @@ abstract class ChatStoreBase with Store {
     final i = messages.indexWhere((m) => m.id == temp.id);
     if (i >= 0) messages[i] = temp.copyWith(failed: true);
     notice = message;
+    _rest = ChinguAnimation.idleBlink;
     character = ChinguAnimation.idleBlink;
   }
 
@@ -473,6 +497,7 @@ abstract class ChatStoreBase with Store {
     try {
       var token = await calendar.token();
       if (token == null && !calendar.connected && await calendar.connect()) {
+        runInAction(() => character = ChinguAnimation.permissionConnected);
         token = await calendar.token();
       }
       if (token == null) {
@@ -488,7 +513,6 @@ abstract class ChatStoreBase with Store {
       runInAction(() {
         added[proposal.id] = event;
         eventProposals[proposal.id] = ProposalState.saved;
-        character = ChinguAnimation.permissionConnected;
       });
     } on ApiException catch (e) {
       runInAction(() {
@@ -563,7 +587,7 @@ abstract class ChatStoreBase with Store {
 
   @action
   void onAnimationDone() {
-    if (!character.loop) character = ChinguAnimation.idleBlink;
+    if (!character.loop) character = _rest;
   }
 
   @action
@@ -582,6 +606,10 @@ abstract class ChatStoreBase with Store {
     eventProposals.clear();
     added.clear();
     notice = null;
+    _rest = suggestions.isEmpty
+        ? ChinguAnimation.idleBlink
+        : sceneForKind(suggestions.first.kind) ?? ChinguAnimation.idleBlink;
+    character = _rest;
     if (suggestions.isEmpty) unawaited(loadSuggestions());
   }
 
@@ -604,6 +632,7 @@ abstract class ChatStoreBase with Store {
     streaming = false;
     visibleReply = '';
     notice = null;
+    _rest = ChinguAnimation.idleBlink;
     character = ChinguAnimation.idleBlink;
     _queued = null;
   }

@@ -207,6 +207,14 @@ void main() {
     expect(find.text('Forgotten'), findsOneWidget);
   });
 
+  testWidgets('the header plays the scene that fits the chat', (tester) async {
+    final backend = FakeBackend();
+    await pumpApp(tester, backend, route: AppRoutes.chat);
+    await tester.tap(find.text('Pick a book'));
+    await settle(tester, 5000);
+    expect(find.bySemanticsLabel('Chingu reading a book'), findsOneWidget);
+  });
+
   testWidgets('a suggestion can be tapped to ask about it', (tester) async {
     final backend = FakeBackend()..suggestions.add(dune);
     await pumpApp(tester, backend, route: AppRoutes.chat);

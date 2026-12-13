@@ -369,6 +369,18 @@ mixin _$ChatStore on ChatStoreBase, Store {
   );
 
   @override
+  void _settle(ChinguAnimation rest) {
+    final _$actionInfo = _$ChatStoreBaseActionController.startAction(
+      name: 'ChatStoreBase._settle',
+    );
+    try {
+      return super._settle(rest);
+    } finally {
+      _$ChatStoreBaseActionController.endAction(_$actionInfo);
+    }
+  }
+
+  @override
   void _applyDone(ChatMessage temp, Map<String, dynamic> data) {
     final _$actionInfo = _$ChatStoreBaseActionController.startAction(
       name: 'ChatStoreBase._applyDone',
