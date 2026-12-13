@@ -1,0 +1,54 @@
+{
+  "name": "Music discovery \u00b7 put on headset and listen",
+  "status": "draft for user approval",
+  "frameCount": 9,
+  "frameWidthPx": 418,
+  "frameHeightPx": 418,
+  "logicalSizeAt3xDp": [
+    139.33,
+    139.33
+  ],
+  "segments": [
+    {
+      "name": "put-on-headset",
+      "frameIndices": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "durationsMs": [
+        180,
+        160,
+        170,
+        180,
+        220,
+        160,
+        950
+      ],
+      "totalDurationMs": 2020,
+      "playback": "play once when music discovery begins"
+    },
+    {
+      "name": "listening-sway",
+      "frameIndices": [
+        6,
+        7,
+        8,
+        7
+      ],
+      "durationsMs": [
+        260,
+        320,
+        320,
+        320
+      ],
+      "cycleDurationMs": 1220,
+      "playback": "loop gently while the recommendation is being presented; stop when the user moves on"
+    }
+  ],
+  "integration": "Use PNG frame sequence; show the headsets-on final state as static when reduced motion is enabled. Review GIF/WebP files are previews on a warm off-white background."
+}

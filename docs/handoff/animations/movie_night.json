@@ -1,0 +1,26 @@
+{
+  "name": "Chingu_Movie_Night",
+  "status": "draft for review",
+  "story": "Chingu settles on a cushion, reaches for popcorn, and holds a remote while reacting to movie recommendations.",
+  "frameCount": 9,
+  "frameWidthPx": 407,
+  "frameHeightPx": 428,
+  "durationsMs": [
+    240,
+    140,
+    140,
+    180,
+    240,
+    180,
+    140,
+    180,
+    260
+  ],
+  "cycleMs": 1700,
+  "logicalSizeAt3xDp": [
+    135.67,
+    142.67
+  ],
+  "playback": "Loop gently while movie suggestions are visible; stop when the user moves on.",
+  "reviewPreview": "GIF and WebP loop for review; runtime behavior follows this manifest"
+}

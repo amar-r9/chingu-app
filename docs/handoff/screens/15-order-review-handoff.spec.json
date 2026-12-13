@@ -1,0 +1,134 @@
+{
+  "screenId": "15-order-review-handoff",
+  "sequence": 15,
+  "platforms": [
+    "iOS",
+    "Android"
+  ],
+  "referenceCanvas": {
+    "width": 393,
+    "height": 852,
+    "unit": "logical pt on iOS / dp on Android",
+    "export": "15-order-review-handoff.png",
+    "exportPixels": [
+      1179,
+      2556
+    ],
+    "scale": 3,
+    "colorSpace": "sRGB"
+  },
+  "designTokens": {
+    "font": "native system UI",
+    "background": "#FFFFFF",
+    "assistantBubble": "#F6F2F1",
+    "userBubble": "#F3E2E3",
+    "crimson": "#A83D4A",
+    "primaryText": "#35282A",
+    "secondaryText": "#797171",
+    "border": "#ECE6E4",
+    "ivory": "#FAF7F4",
+    "assistantType": "17/23",
+    "userType": "16/22",
+    "titleType": "16/20 semibold",
+    "bodyType": "13/18",
+    "buttonType": "15/19 semibold",
+    "metaType": "12/16",
+    "bubbleRadius": 22,
+    "bubblePadding": 16,
+    "spacingGrid": 4,
+    "horizontalInset": 20
+  },
+  "layout": {
+    "avatarFrame": {
+      "centerX": 196.5,
+      "top": 58,
+      "width": 72,
+      "height": 72
+    },
+    "avatarToNameVisibleGapMin": 8,
+    "nameCenterY": 140,
+    "statusCenterY": 164,
+    "dividerY": 188,
+    "todayPill": {
+      "top": 204,
+      "height": 24
+    },
+    "contentCoordinates": {
+      "assistantBubble": [
+        20,
+        240,
+        353,
+        101
+      ],
+      "cartReviewCard": [
+        20,
+        354,
+        373,
+        592
+      ],
+      "button": [
+        20,
+        612,
+        373,
+        664
+      ]
+    },
+    "composer": {
+      "x": 20,
+      "y": 764,
+      "width": 353,
+      "height": 52,
+      "bottomInset": 36,
+      "controlTargets": [
+        44,
+        44
+      ]
+    }
+  },
+  "characterAnimation": {
+    "stillAsset": "../../chingu-neutral-to-wave-expressive-transparent-v2.gif",
+    "frameBox": "72x72 logical units, fixed across states",
+    "activityPlacement": "Only the centered header character and its status label change; message bubbles and composer remain fixed.",
+    "idle": "../../mobile-animation-handoff/character-led/02-idle-blink/ (gentle loop while chat is visible)",
+    "responsePending": "../../mobile-animation-handoff/character-led/03-thinking-composing/ (loop only while response is pending; stop when it arrives)",
+    "memorySaved": "../../mobile-animation-handoff/character-led/07-memory-saved/ (one shot after explicit consent and save success)",
+    "permissionConnected": "../../mobile-animation-handoff/character-led/08-permission-connected/ (one shot after provider confirms connection)",
+    "reducedMotion": "Use the static neutral pose; keep status text and meaning visible."
+  },
+  "copy": {
+    "assistant": "I’ve prepared the Zepto list. Nothing has been ordered; you’ll review items and fees in Zepto before checkout.",
+    "provider": "Zepto",
+    "items": [
+      [
+        "Chicken breast · 500 g",
+        "₹205 est."
+      ],
+      [
+        "Jasmine rice · 500 g",
+        "₹95 est."
+      ],
+      [
+        "Basil + eggs",
+        "₹90 est."
+      ]
+    ],
+    "estimatedItemsTotal": "₹390",
+    "disclosure": "Delivery fees and final total appear in Zepto.",
+    "primaryAction": "Open Zepto to review"
+  },
+  "behavior": {
+    "priceAccuracy": "Illustrative estimate only. Do not present as a live quote. Provider checkout shows current prices, substitutions, fees, and delivery time.",
+    "approval": "This button opens Zepto for review; it does not place the order."
+  },
+  "assets": [
+    "Zepto mark",
+    "../chingu-order-ingredients-v2.png"
+  ],
+  "implementation": {
+    "recreateTextAndControlsNatively": true,
+    "statusBarAndSafeArea": "Use native platform insets; the reference canvas does not fix device dimensions.",
+    "responsive": "Scroll content when height is limited, keyboard opens, or text scaling grows. Wrap cards/chips on narrow widths.",
+    "reducedMotion": "Use a static avatar pose when the OS requests reduced motion.",
+    "actionApproval": "Do not place orders, create events, or grant access without explicit user approval."
+  }
+}

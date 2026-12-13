@@ -1,0 +1,26 @@
+{
+  "name": "Chingu_Live_Show",
+  "status": "draft for review",
+  "story": "Chingu looks over a small music-event ticket, gives a tiny happy bounce, and shares the idea.",
+  "frameCount": 9,
+  "frameWidthPx": 415,
+  "frameHeightPx": 420,
+  "durationsMs": [
+    240,
+    140,
+    140,
+    180,
+    260,
+    180,
+    140,
+    180,
+    260
+  ],
+  "cycleMs": 1720,
+  "logicalSizeAt3xDp": [
+    138.33,
+    140.0
+  ],
+  "playback": "Loop while a live-show suggestion is visible; do not imply a ticket purchase.",
+  "reviewPreview": "GIF and WebP loop for review; runtime behavior follows this manifest"
+}

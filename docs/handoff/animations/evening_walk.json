@@ -1,0 +1,26 @@
+{
+  "name": "Chingu_Evening_Walk",
+  "status": "draft for review",
+  "story": "Chingu walks gently in place wearing a lavender scarf and pouch, taking small steps and looking around.",
+  "frameCount": 9,
+  "frameWidthPx": 418,
+  "frameHeightPx": 418,
+  "durationsMs": [
+    260,
+    130,
+    130,
+    200,
+    260,
+    180,
+    140,
+    160,
+    260
+  ],
+  "cycleMs": 1720,
+  "logicalSizeAt3xDp": [
+    139.33,
+    139.33
+  ],
+  "playback": "Loop while an evening-walk suggestion is visible; stop when the user moves on.",
+  "reviewPreview": "GIF and WebP loop for review; runtime behavior follows this manifest"
+}

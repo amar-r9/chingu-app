@@ -1,0 +1,25 @@
+{
+  "name": "Chingu responds after service connection",
+  "frameCount": 9,
+  "frameWidthPx": 418,
+  "frameHeightPx": 418,
+  "durationsMs": [
+    140,
+    120,
+    130,
+    150,
+    240,
+    120,
+    120,
+    120,
+    180
+  ],
+  "totalDurationMs": 1320,
+  "logicalSizeAt3xDp": [
+    139.33,
+    139.33
+  ],
+  "playback": "play once after provider authorization succeeds; do not loop",
+  "source": "AI-generated Chingu character atlas",
+  "reviewPreview": "GIF and animated WebP loop continuously for inspection; app playback should follow this manifest."
+}

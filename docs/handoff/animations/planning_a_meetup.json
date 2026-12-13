@@ -1,0 +1,26 @@
+{
+  "name": "Chingu_Planning_A_Meetup",
+  "status": "draft for review",
+  "story": "Chingu checks a blank calendar, pairs two tea cups, and makes a gentle inviting gesture.",
+  "frameCount": 9,
+  "frameWidthPx": 415,
+  "frameHeightPx": 421,
+  "durationsMs": [
+    240,
+    140,
+    140,
+    200,
+    260,
+    180,
+    140,
+    180,
+    260
+  ],
+  "cycleMs": 1740,
+  "logicalSizeAt3xDp": [
+    138.33,
+    140.33
+  ],
+  "playback": "Loop while the user is planning a meetup; do not imply an invitation has been sent.",
+  "reviewPreview": "GIF and WebP loop for review; runtime behavior follows this manifest"
+}

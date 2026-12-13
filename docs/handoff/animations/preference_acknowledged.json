@@ -1,0 +1,24 @@
+{
+  "name": "Chingu acknowledges preference",
+  "frameCount": 9,
+  "frameWidthPx": 415,
+  "frameHeightPx": 420,
+  "durationsMs": [
+    150,
+    110,
+    110,
+    150,
+    220,
+    120,
+    120,
+    100,
+    180
+  ],
+  "totalDurationMs": 1260,
+  "logicalSizeAt3xDp": [
+    138.33,
+    140.0
+  ],
+  "playback": "play once after Chingu reflects the preference; this does not indicate memory saved",
+  "reviewPreview": "GIF and animated WebP loop continuously for inspection; app playback should follow this manifest."
+}

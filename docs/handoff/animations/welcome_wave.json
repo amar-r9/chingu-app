@@ -1,0 +1,38 @@
+{
+  "name": "Chingu Welcome Wave v3",
+  "frameCount": 9,
+  "frameWidthPx": 418,
+  "frameHeightPx": 418,
+  "frameDurationsMs": [
+    80,
+    90,
+    120,
+    100,
+    100,
+    100,
+    100,
+    120,
+    200
+  ],
+  "totalDurationMs": 1010,
+  "sheetWidthsPx": {
+    "1x": 1251,
+    "2x": 2511,
+    "3x": 3762
+  },
+  "sheetHeightsPx": {
+    "1x": 139,
+    "2x": 279,
+    "3x": 418
+  },
+  "logicalFrameSizeAt3xDp": [
+    139.33,
+    139.33
+  ],
+  "background": "transparent production frames; warm off-white review preview",
+  "playback": "play once on welcome screen; hold final pose; no looping",
+  "reducedMotion": "use static Chingu portrait",
+  "source": "new sprite atlas generated from the Chingu turnaround reference",
+  "reviewNote": "Prototype motion: raise, small paw waggle, lower. Confirm gesture clarity at intended in-app rendered size.",
+  "reviewPreview": "GIF and animated WebP loop continuously for inspection; app playback should follow this manifest."
+}
