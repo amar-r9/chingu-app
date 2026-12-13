@@ -60,24 +60,30 @@ Same Google Cloud project as the sign-in. No code change is needed.
 |---|---|---|
 | Sign in with Google | `features/auth/view/sign_in_page.dart` | `POST /chingu/auth/google`, refresh, logout |
 | 01 Welcome | `features/onboarding/view/welcome_page.dart` | none |
-| 02 Interests | `features/onboarding/view/interests_page.dart` | `POST /chingu/memories` on Continue |
+| 02 Interests | `features/onboarding/view/interests_page.dart` | none (picks stay in the session) |
+| 03 Memory choice | `features/onboarding/view/memory_choice_page.dart` | `POST /chingu/memories` only if the toggle is on |
 | 04 First chat | `features/onboarding/view/first_chat_page.dart` | none |
 | 05 Chat home + live chat | `features/chat/view/chat_page.dart` | conversations, streamed messages (SSE), `GET /chingu/suggestions` |
-| "Remembered", calendar and suggestion cards | `features/chat/view/action_cards.dart` | Undo: `DELETE /chingu/memories/{id}`, `POST /chingu/calendar/events/{id}/undo` |
+| 08 "Remember this?" card | `features/chat/view/memory_proposal_card.dart` | `approve` / `DELETE` on the Yes / No buttons only |
+| Calendar and suggestion cards | `features/chat/view/action_cards.dart` | Undo: `POST /chingu/calendar/events/{id}/undo` |
 | Connect Google Calendar (Memories and Settings) | `features/calendar/` | the token goes along with each message |
 | 16 Memories | `features/memories/view/memories_page.dart` | `GET/PATCH/DELETE /chingu/memories` |
 | Settings | `features/settings/view/settings_page.dart` | forget all, delete data, sign out, delete account |
 | 06, 07, 09–15 | `features/preview/view/preview_screen_page.dart` | none: sample content |
 
-Screen 03 and the consent card of screen 08 are gone: Chingu remembers what
-people share without asking. Screens 06, 07 and 09–15 are still sample content,
+Screens 06, 07 and 09–15 are still sample content,
 built natively with the spec's copy and reachable from Settings → "Preview upcoming screens"
 (hidden in the prod config).
 
 ### Rules the app keeps
 
-- Facts people share are remembered without a question. Each one shows as
-  "Remembered: ..." with Undo, and can be edited or deleted under Memories.
+- Nothing is remembered until the user says yes. In chat, Chingu asks
+  "Remember this?" and only the **Yes, remember** button saves it (typing
+  "yes" does not). Onboarding interests are saved only if the user turns on
+  "Remember my interests" on screen 03. Saved memories can be edited or
+  deleted under Memories.
+- An older `memory_saved` card (from replies before consent came back) still
+  shows as "Remembered" with Undo.
 - The calendar is used only after the user taps Connect and allows it at
   Google. Added events show with Undo. Chingu never invites other people.
 - Nothing is bought, booked or sent to other people.
@@ -95,7 +101,7 @@ fixed 72 × 72 frame. Reduced-motion shows a static pose.
 | idle blink | chat visible |
 | thinking | waiting for a reply (stops on the first words) |
 | interests selected | each new pick on screen 02 |
-| memory saved | a reply that remembered something |
+| memory saved | after the user taps Yes, remember |
 | permission connected | screen 11 preview |
 
 ## Development

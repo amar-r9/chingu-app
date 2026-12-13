@@ -222,6 +222,42 @@ mixin _$ChatStore on ChatStoreBase, Store {
     });
   }
 
+  late final _$proposalsAtom = Atom(
+    name: 'ChatStoreBase.proposals',
+    context: context,
+  );
+
+  @override
+  ObservableMap<String, ProposalState> get proposals {
+    _$proposalsAtom.reportRead();
+    return super.proposals;
+  }
+
+  @override
+  set proposals(ObservableMap<String, ProposalState> value) {
+    _$proposalsAtom.reportWrite(value, super.proposals, () {
+      super.proposals = value;
+    });
+  }
+
+  late final _$memoryFullAtom = Atom(
+    name: 'ChatStoreBase.memoryFull',
+    context: context,
+  );
+
+  @override
+  bool get memoryFull {
+    _$memoryFullAtom.reportRead();
+    return super.memoryFull;
+  }
+
+  @override
+  set memoryFull(bool value) {
+    _$memoryFullAtom.reportWrite(value, super.memoryFull, () {
+      super.memoryFull = value;
+    });
+  }
+
   late final _$forgottenAtom = Atom(
     name: 'ChatStoreBase.forgotten',
     context: context,
@@ -385,6 +421,8 @@ streamingCards: ${streamingCards},
 character: ${character},
 activity: ${activity},
 suggestions: ${suggestions},
+proposals: ${proposals},
+memoryFull: ${memoryFull},
 forgotten: ${forgotten},
 events: ${events},
 removing: ${removing},

@@ -144,6 +144,14 @@ class FakeBackend {
       }
       return _json(_ok(null), 201);
     }
+    final approve = RegExp(
+      r'^/chingu/memories/([^/]+)/approve$',
+    ).firstMatch(path);
+    if (approve != null) {
+      final mem = memories.firstWhere((x) => x['id'] == approve.group(1));
+      mem['status'] = 'APPROVED';
+      return _json(_ok(mem));
+    }
     final one = RegExp(r'^/chingu/memories/([^/]+)$').firstMatch(path);
     if (one != null && m == 'DELETE') {
       memories.removeWhere((x) => x['id'] == one.group(1));
@@ -208,12 +216,12 @@ const dinner = {
   },
 };
 
-const remembered = {
-  'type': 'memory_saved',
+const askToRemember = {
+  'type': 'memory_proposal',
   'memory': {
-    'id': 'm9',
-    'text': 'likes witty mysteries that aren’t too dark',
+    'id': 'p1',
+    'text': 'Likes witty mysteries that aren’t too dark',
     'category': 'MOVIES',
-    'status': 'APPROVED',
+    'status': 'PENDING',
   },
 };

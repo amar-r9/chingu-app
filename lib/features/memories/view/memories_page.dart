@@ -18,7 +18,7 @@ import '../../chat/store/chat_store.dart';
 import '../data/memory_models.dart';
 import '../store/memory_store.dart';
 
-/// Screen 16: what Chingu remembers, and what's connected.
+/// Screen 16: what the user asked Chingu to keep, and what's connected.
 class MemoriesPage extends StatefulWidget {
   const MemoriesPage({super.key});
 
@@ -70,7 +70,7 @@ class _MemoriesPageState extends State<MemoriesPage> {
       onAttach: () {},
       children: [
         const AssistantBubble(
-          'Here’s what I’ve picked up about you and what’s connected. You can change or remove any of it.',
+          'Here’s what you asked me to keep and what’s connected. You can change or remove any of it.',
         ),
         const SizedBox(height: 14),
         ChinguCard(
@@ -79,7 +79,7 @@ class _MemoriesPageState extends State<MemoriesPage> {
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('MEMORIES · FROM OUR CHATS', style: AppText.eyebrow),
+                  Text('MEMORIES · SAVED BY YOU', style: AppText.eyebrow),
                   const SizedBox(height: 10),
                   Text(
                     'For future suggestions',
@@ -118,7 +118,7 @@ class _MemoriesPageState extends State<MemoriesPage> {
                     Padding(
                       padding: const EdgeInsets.symmetric(vertical: 12),
                       child: Text(
-                        'Nothing yet. Tell me what you love, who matters to you or what you’ve got planned, and I’ll keep it in mind.',
+                        'Nothing saved yet. I only remember things you ask me to keep.',
                         style: AppText.cardDescription.copyWith(fontSize: 14),
                       ),
                     )

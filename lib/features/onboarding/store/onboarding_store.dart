@@ -7,8 +7,8 @@ import '../../memories/data/memory_models.dart';
 
 part 'onboarding_store.g.dart';
 
-/// Screens 01, 02 and 04. Picks are remembered when the user continues. (The
-/// design's screen 03 asked first; Chingu no longer does.)
+/// Screens 01-04. Picks stay in this session only, unless the user turns on
+/// "Remember my interests" on screen 03 and continues.
 class OnboardingStore = OnboardingStoreBase with _$OnboardingStore;
 
 abstract class OnboardingStoreBase with Store {
@@ -29,17 +29,24 @@ abstract class OnboardingStoreBase with Store {
   @observable
   ObservableList<String> selected = ObservableList<String>();
 
-  /// True once the picks were saved as memories.
+  /// Screen 03 toggle. Starts OFF and stays off until the user turns it on.
+  @observable
+  bool remember = false;
+
+  /// True once the picks were saved as approved memories.
   @observable
   bool interestsSaved = false;
 
   @observable
   bool saving = false;
 
+  @observable
+  String? error;
+
   @computed
   bool get hasSelection => selected.isNotEmpty;
 
-  /// Picks that could not be saved, to send with each message instead.
+  /// Interests to send with each message this session (consent rule 2).
   List<String> get sessionInterests =>
       interestsSaved ? const [] : List.of(selected);
 
@@ -55,6 +62,7 @@ abstract class OnboardingStoreBase with Store {
   bool toggle(String topic) {
     if (selected.contains(topic)) {
       selected.remove(topic);
+      if (selected.isEmpty) remember = false;
       return false;
     }
     selected.add(topic);
@@ -62,13 +70,20 @@ abstract class OnboardingStoreBase with Store {
   }
 
   @action
-  void skipInterests() => selected.clear();
+  void skipInterests() {
+    selected.clear();
+    remember = false;
+  }
 
-  /// Saves the picks. Never stands in the way: if it fails, they are sent
-  /// along with this session's messages.
   @action
-  Future<void> savePicks() async {
-    if (!hasSelection || interestsSaved || saving) return;
+  void setRemember(bool value) => remember = value && hasSelection;
+
+  /// "Continue" on screen 03. Saves only when the toggle is on.
+  /// Returns true if the interests were saved.
+  @action
+  Future<bool> continueWithChoice() async {
+    error = null;
+    if (!remember || !hasSelection) return false;
     saving = true;
     try {
       await memoryApi.create([
@@ -76,11 +91,18 @@ abstract class OnboardingStoreBase with Store {
           (text: 'likes ${t.toLowerCase()}', category: interestCategories[t]),
       ], source: 'ONBOARDING');
       interestsSaved = true;
-    } on ApiException catch (_) {
+      return true;
+    } on ApiException catch (e) {
+      error = e.message;
+      rethrow;
     } finally {
       saving = false;
     }
   }
+
+  /// "Continue without remembering": never saves, whatever the toggle says.
+  @action
+  void continueWithoutSaving() => remember = false;
 
   String _doneKey(String userId) => 'onboarding_done_$userId';
 
@@ -91,7 +113,9 @@ abstract class OnboardingStoreBase with Store {
   @action
   void reset() {
     selected.clear();
+    remember = false;
     interestsSaved = false;
     saving = false;
+    error = null;
   }
 }

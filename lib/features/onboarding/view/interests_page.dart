@@ -11,7 +11,7 @@ import '../../../core/routes/app_routes.dart';
 import '../store/onboarding_store.dart';
 import 'onboarding_nav.dart';
 
-/// Screen 02: pick a few interests. They are remembered on Continue.
+/// Screen 02: pick a few interests. Not saved as memory here.
 class InterestsPage extends StatefulWidget {
   const InterestsPage({super.key, this.initialTopic});
 
@@ -74,22 +74,16 @@ class _InterestsPageState extends State<InterestsPage> {
           ),
         ),
         const SizedBox(height: 16),
-        const HintText(
-          'I’ll remember these and what you tell me in our chats. You can see, change or delete it anytime.',
-        ),
+        const HintText('You can change these whenever you like.'),
         const SizedBox(height: 16),
         Observer(
           builder: (_) {
             final n = store.selected.length;
             return PrimaryButton(
               label: n == 0 ? 'Continue' : 'Continue · $n picked',
-              loading: store.saving,
               onPressed: n == 0
                   ? null
-                  : () async {
-                      await store.savePicks();
-                      if (context.mounted) context.push(AppRoutes.firstChat);
-                    },
+                  : () => context.push(AppRoutes.memoryChoice),
             );
           },
         ),
@@ -98,7 +92,7 @@ class _InterestsPageState extends State<InterestsPage> {
           label: 'Skip for now',
           onPressed: () {
             store.skipInterests();
-            context.push(AppRoutes.firstChat);
+            context.push(AppRoutes.memoryChoice);
           },
         ),
       ],

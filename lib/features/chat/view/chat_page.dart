@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_mobx/flutter_mobx.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../common/widgets/bubbles.dart';
 import '../../../common/widgets/buttons.dart';
 import '../../../common/widgets/chat_scaffold.dart';
 import '../../../core/di/di.dart';
+import '../../../core/routes/app_routes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text.dart';
 import '../../auth/store/auth_store.dart';
@@ -13,6 +15,7 @@ import '../data/chat_models.dart';
 import '../store/chat_store.dart';
 import 'action_cards.dart';
 import 'chat_menu.dart';
+import 'memory_proposal_card.dart';
 import 'typing_bubble.dart';
 
 /// Screen 05 (chat home) and the live conversation with Chingu.
@@ -198,7 +201,15 @@ class _ChatPageState extends State<ChatPage> {
 
   List<Widget> _cards(List<ChatCard> cards) => [
     for (final c in cards)
-      if (c.isRemembered) ...[
+      if (c.isMemoryProposal) ...[
+        gap12,
+        MemoryProposalCard(
+          memory: c.memory!,
+          state: store.proposals[c.memory!.id] ?? ProposalState.pending,
+          onYes: () => store.approve(c.memory!),
+          onNo: () => store.decline(c.memory!),
+        ),
+      ] else if (c.isRemembered) ...[
         gap8,
         RememberedCard(
           memory: c.memory!,
@@ -249,6 +260,17 @@ class _ChatPageState extends State<ChatPage> {
               ),
             ],
           ),
+          if (store.memoryFull)
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton(
+                onPressed: () => context.push(AppRoutes.memories),
+                child: Text(
+                  'Open memories',
+                  style: AppText.button.copyWith(color: AppColors.crimson),
+                ),
+              ),
+            ),
         ],
       ),
     );

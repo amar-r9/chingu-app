@@ -129,7 +129,7 @@ class SettingsPage extends StatelessWidget {
               if (await _confirm(
                 context,
                 'Forget everything?',
-                'Chingu will forget everything it knows about you. Your chats stay.',
+                'Chingu will forget every memory you saved. Your chats stay.',
                 'Forget all',
               )) {
                 if (!context.mounted) return;

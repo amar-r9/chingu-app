@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:chingu/core/routes/app_routes.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'helpers/fake_backend.dart';
@@ -21,16 +22,64 @@ void main() {
     expect(find.text('Continue with Google'), findsOneWidget);
   });
 
-  testWidgets('onboarding remembers the picks without asking', (tester) async {
-    final backend = FakeBackend();
-    await pumpApp(tester, backend, route: AppRoutes.welcome, onboarded: false);
+  testWidgets(
+    'onboarding without memory consent saves nothing and sends picks per message',
+    (tester) async {
+      final backend = FakeBackend();
+      await pumpApp(
+        tester,
+        backend,
+        route: AppRoutes.welcome,
+        onboarded: false,
+      );
 
-    await tester.tap(find.text('Movies'));
+      await tester.tap(find.text('Movies'));
+      await settle(tester);
+      await tester.tap(find.text('Books'));
+      await settle(tester);
+      await tester.tap(find.text('Continue · 2 picked'));
+      await settle(tester);
+
+      // Screen 03: the toggle starts off.
+      expect(find.text('Remember these interests?'), findsOneWidget);
+      final toggle = tester.widget<Switch>(find.byType(Switch));
+      expect(toggle.value, isFalse);
+      await tester.tap(find.text('Continue without remembering'));
+      await settle(tester);
+
+      expect(
+        find.textContaining('Movies and books—such a good mix'),
+        findsOneWidget,
+      );
+      await tester.tap(find.text('Movie night'));
+      await settle(tester, 5000);
+
+      expect(
+        backend.requests.where(
+          (r) => r.method == 'POST' && r.url.path.endsWith('/chingu/memories'),
+        ),
+        isEmpty,
+      );
+      expect(_sent(backend)['sessionInterests'], ['Movies', 'Books']);
+      expect(find.text(backend.replyText), findsOneWidget);
+    },
+  );
+
+  testWidgets('turning memory on saves only the picks, as ONBOARDING', (
+    tester,
+  ) async {
+    final backend = FakeBackend();
+    await pumpApp(
+      tester,
+      backend,
+      route: '${AppRoutes.interests}?topic=Books',
+      onboarded: false,
+    );
+    await tester.tap(find.text('Continue · 1 picked'));
     await settle(tester);
-    await tester.tap(find.text('Books'));
-    await settle(tester);
-    expect(find.textContaining('change or delete it anytime'), findsOneWidget);
-    await tester.tap(find.text('Continue · 2 picked'));
+    await tester.tap(find.byType(Switch));
+    await settle(tester, 300);
+    await tester.tap(find.text('Continue'));
     await settle(tester, 2500);
 
     final post = backend.requests.singleWhere(
@@ -38,18 +87,10 @@ void main() {
     );
     expect(jsonDecode(post.body), {
       'memories': [
-        {'text': 'likes movies', 'category': 'MOVIES', 'source': 'ONBOARDING'},
         {'text': 'likes books', 'category': 'BOOKS', 'source': 'ONBOARDING'},
       ],
     });
-    expect(
-      find.textContaining('Movies and books—such a good mix'),
-      findsOneWidget,
-    );
-    await tester.tap(find.text('Movie night'));
-    await settle(tester, 5000);
-    expect(_sent(backend).containsKey('sessionInterests'), isFalse);
-    expect(find.text(backend.replyText), findsOneWidget);
+    expect(find.textContaining('such a good mix'), findsOneWidget);
   });
 
   testWidgets('skipping the interests saves nothing', (tester) async {
@@ -61,6 +102,8 @@ void main() {
       onboarded: false,
     );
     await tester.tap(find.text('Skip for now'));
+    await settle(tester);
+    await tester.tap(find.text('Continue'));
     await settle(tester, 2500);
     expect(
       backend.requests.where((r) => r.url.path.endsWith('/chingu/memories')),
@@ -68,9 +111,70 @@ void main() {
     );
   });
 
-  testWidgets('chat shows what was remembered, and Undo deletes it', (
+  testWidgets('chat asks "Remember this?" and saves only after Yes', (
     tester,
   ) async {
+    final mem = Map<String, dynamic>.of(
+      (askToRemember['memory']! as Map).cast(),
+    );
+    final backend = FakeBackend()
+      ..memories.add(mem)
+      ..replyCards = [
+        {'type': 'memory_proposal', 'memory': mem},
+      ];
+    await pumpApp(tester, backend, route: AppRoutes.chat);
+    await tester.tap(find.text('Find a film'));
+    await settle(tester, 5000);
+
+    expect(find.text('REMEMBER THIS?'), findsOneWidget);
+    expect(find.text(mem['text']), findsOneWidget);
+    expect(
+      backend.requests.where((r) => r.url.path.endsWith('/approve')),
+      isEmpty,
+    );
+
+    await tester.tap(find.text('Yes, remember'));
+    await settle(tester, 2000);
+    expect(
+      backend.requests.where(
+        (r) => r.url.path.endsWith('/memories/p1/approve'),
+      ),
+      hasLength(1),
+    );
+    expect(find.text('Saved to your memories'), findsOneWidget);
+  });
+
+  testWidgets('No thanks on "Remember this?" deletes the question', (
+    tester,
+  ) async {
+    final mem = Map<String, dynamic>.of(
+      (askToRemember['memory']! as Map).cast(),
+    );
+    final backend = FakeBackend()
+      ..memories.add(mem)
+      ..replyCards = [
+        {'type': 'memory_proposal', 'memory': mem},
+      ];
+    await pumpApp(tester, backend, route: AppRoutes.chat);
+    await tester.tap(find.text('Find a film'));
+    await settle(tester, 5000);
+
+    await tester.tap(find.text('No thanks'));
+    await settle(tester, 2000);
+    expect(
+      backend.requests.where(
+        (r) => r.method == 'DELETE' && r.url.path.endsWith('/memories/p1'),
+      ),
+      hasLength(1),
+    );
+    expect(
+      backend.requests.where((r) => r.url.path.endsWith('/approve')),
+      isEmpty,
+    );
+    expect(find.text('Yes, remember'), findsNothing);
+  });
+
+  testWidgets('an older "Remembered" card can still be undone', (tester) async {
     final backend = FakeBackend()
       ..lookup = 'searching'
       ..replyCards = [

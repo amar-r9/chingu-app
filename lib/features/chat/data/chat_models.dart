@@ -23,6 +23,10 @@ class ChatCard {
   final Memory? memory;
   final CalendarEvent? event;
 
+  /// "Remember this?": nothing is saved until the user taps Yes.
+  bool get isMemoryProposal => type == 'memory_proposal' && memory != null;
+
+  /// Saved because the user asked in so many words ("remember that I...").
   bool get isRemembered => type == 'memory_saved' && memory != null;
   bool get isCalendarEvent => type == 'calendar_event' && event != null;
 

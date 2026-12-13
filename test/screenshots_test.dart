@@ -43,6 +43,20 @@ void main() {
     await _shot(t, '02-interests');
   }, skip: _skip);
 
+  testWidgets('03 memory choice', (t) async {
+    await pumpApp(
+      t,
+      FakeBackend(),
+      route: '${AppRoutes.interests}?topic=Movies',
+    );
+    await t.tap(find.text('Books'));
+    await t.tap(find.text('Gardening'));
+    await settle(t, 500);
+    await t.tap(find.text('Continue · 3 picked'));
+    await settle(t, 2000);
+    await _shot(t, '03-memory-choice');
+  }, skip: _skip);
+
   testWidgets('04 first chat', (t) async {
     await pumpApp(
       t,
@@ -52,6 +66,8 @@ void main() {
     await t.tap(find.text('Books'));
     await settle(t, 500);
     await t.tap(find.text('Continue · 2 picked'));
+    await settle(t, 2000);
+    await t.tap(find.text('Continue without remembering'));
     await settle(t, 2000);
     await _shot(t, '04-first-chat');
   }, skip: _skip);
@@ -75,7 +91,7 @@ void main() {
   testWidgets('05b live chat with cards', (t) async {
     final b = FakeBackend()
       ..replyText = 'Done. Dinner with Mom is in your calendar for Saturday.'
-      ..replyCards = [remembered, dinner];
+      ..replyCards = [askToRemember, dinner];
     await pumpApp(
       t,
       b,

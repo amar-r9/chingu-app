@@ -18,8 +18,12 @@ import '../data/chat_models.dart';
 
 part 'chat_store.g.dart';
 
-/// Screen 05 (chat home) and the live conversation, with what Chingu
-/// remembered or added to the calendar along the way, and an undo for each.
+/// State of a "Remember this?" card in the chat.
+enum ProposalState { pending, saving, saved, dismissed, expired }
+
+/// Screen 05 (chat home) and the live conversation: the memory consent flow
+/// from screen 08 ("Remember this?" with Yes and No), and calendar events with
+/// an undo.
 class ChatStore = ChatStoreBase with _$ChatStore;
 
 abstract class ChatStoreBase with Store {
@@ -76,6 +80,15 @@ abstract class ChatStoreBase with Store {
   @observable
   ObservableList<Suggestion> suggestions = ObservableList<Suggestion>();
 
+  /// "Remember this?" cards by memory id. Only Yes saves a memory.
+  @observable
+  ObservableMap<String, ProposalState> proposals =
+      ObservableMap<String, ProposalState>();
+
+  /// True when the last failure was 409 MEMORY_FULL.
+  @observable
+  bool memoryFull = false;
+
   /// Memories taken back with Undo, by id.
   @observable
   ObservableSet<String> forgotten = ObservableSet<String>();
@@ -129,6 +142,7 @@ abstract class ChatStoreBase with Store {
         runInAction(() {
           conversationId = id;
           messages = ObservableList.of(list);
+          _syncProposals(list);
         });
       }
       runInAction(() => initialized = true);
@@ -182,6 +196,7 @@ abstract class ChatStoreBase with Store {
     );
     runInAction(() {
       notice = null;
+      memoryFull = false;
       suggestions.clear();
       messages.add(temp);
     });
@@ -249,6 +264,7 @@ abstract class ChatStoreBase with Store {
       }
       if (!gotDone) await _recoverAfterDrop(temp);
     } on ApiException catch (e) {
+      if (e.code == 'MEMORY_FULL') runInAction(() => memoryFull = true);
       _fail(temp, e.message);
     } catch (e) {
       debugPrint('[Chingu] stream dropped: $e');
@@ -277,7 +293,10 @@ abstract class ChatStoreBase with Store {
     if (reply is Map) {
       final msg = ChatMessage.fromJson(reply.cast<String, dynamic>());
       messages.add(msg);
-      if (msg.cards.any((c) => c.isRemembered)) {
+      _syncProposals([msg]);
+      if (msg.cards.any((c) => c.isMemoryProposal)) {
+        character = ChinguAnimation.preferenceAcknowledged;
+      } else if (msg.cards.any((c) => c.isRemembered)) {
         character = ChinguAnimation.memorySaved;
       }
     }
@@ -297,6 +316,7 @@ abstract class ChatStoreBase with Store {
       if (hasIt) {
         runInAction(() {
           messages = ObservableList.of(list);
+          _syncProposals(list);
         });
         return;
       }
@@ -347,6 +367,89 @@ abstract class ChatStoreBase with Store {
     _typedOut = null;
   }
 
+  void _syncProposals(List<ChatMessage> list) {
+    for (final m in list) {
+      for (final c in m.cards) {
+        if (!c.isMemoryProposal) continue;
+        final mem = c.memory!;
+        final expired =
+            mem.expiresAt != null && mem.expiresAt!.isBefore(DateTime.now());
+        proposals[mem.id] = switch (mem.status) {
+          MemoryStatus.approved => ProposalState.saved,
+          MemoryStatus.pending =>
+            expired ? ProposalState.expired : ProposalState.pending,
+          MemoryStatus.unknown => ProposalState.dismissed,
+        };
+      }
+    }
+  }
+
+  /// "Yes, remember" on a "Remember this?" card. Only this button saves a
+  /// memory from the chat.
+  Future<void> approve(Memory memory) async {
+    if (proposals[memory.id] != ProposalState.pending) return;
+    runInAction(() => proposals[memory.id] = ProposalState.saving);
+    try {
+      await memoryApi.approve(memory.id);
+      runInAction(() {
+        proposals[memory.id] = ProposalState.saved;
+        character = ChinguAnimation.memorySaved;
+        messages.add(
+          ChatMessage(
+            id: 'local-${_uuid.v4()}',
+            role: ChatRole.user,
+            content: 'Yes, remember that.',
+            local: true,
+          ),
+        );
+        messages.add(
+          ChatMessage(
+            id: 'local-${_uuid.v4()}',
+            role: ChatRole.assistant,
+            content:
+                "Got it. I'll remember that for next time. You can edit or forget it anytime.",
+            local: true,
+          ),
+        );
+      });
+    } on ApiException catch (e) {
+      runInAction(() {
+        switch (e.code) {
+          case 'MEMORY_EXPIRED':
+            proposals[memory.id] = ProposalState.expired;
+          case 'RESOURCE_NOT_FOUND':
+            proposals[memory.id] = ProposalState.dismissed;
+          case 'MEMORY_FULL':
+            proposals[memory.id] = ProposalState.pending;
+            memoryFull = true;
+            notice = e.message;
+          default:
+            proposals[memory.id] = ProposalState.pending;
+            notice = e.message;
+        }
+      });
+    }
+  }
+
+  /// "No thanks" on a "Remember this?" card: the question is deleted for good.
+  Future<void> decline(Memory memory) async {
+    if (proposals[memory.id] != ProposalState.pending) return;
+    runInAction(() => proposals[memory.id] = ProposalState.saving);
+    try {
+      await memoryApi.forget(memory.id);
+      runInAction(() => proposals[memory.id] = ProposalState.dismissed);
+    } on ApiException catch (e) {
+      runInAction(() {
+        if (e.status == 404 || e.status == 410) {
+          proposals[memory.id] = ProposalState.dismissed;
+        } else {
+          proposals[memory.id] = ProposalState.pending;
+          notice = e.message;
+        }
+      });
+    }
+  }
+
   /// Undo on a "Remembered" card: the memory is deleted for good.
   Future<void> undoMemory(Memory memory) async {
     if (forgotten.contains(memory.id)) return;
@@ -392,6 +495,7 @@ abstract class ChatStoreBase with Store {
   @action
   void clearNotice() {
     notice = null;
+    memoryFull = false;
   }
 
   /// Starts a fresh conversation (the old one stays on the server).
@@ -400,6 +504,7 @@ abstract class ChatStoreBase with Store {
     if (streaming) return;
     conversationId = null;
     messages.clear();
+    proposals.clear();
     notice = null;
     if (suggestions.isEmpty) unawaited(loadSuggestions());
   }
@@ -410,6 +515,8 @@ abstract class ChatStoreBase with Store {
     conversationId = null;
     messages.clear();
     suggestions.clear();
+    proposals.clear();
+    memoryFull = false;
     forgotten.clear();
     events.clear();
     removing.clear();
