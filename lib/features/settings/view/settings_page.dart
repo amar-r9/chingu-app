@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_mobx/flutter_mobx.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../config/environment.dart';
@@ -121,6 +122,7 @@ class SettingsPage extends StatelessWidget {
             icon: Icons.favorite_border_rounded,
             onTap: () => context.push(AppRoutes.memories),
           ),
+          const _PauseMemoryTile(),
           tile(
             'Forget everything',
             icon: Icons.auto_delete_outlined,
@@ -255,5 +257,56 @@ class _HealthTileState extends State<_HealthTile> {
     ),
     isThreeLine: _status == null,
     onTap: _check,
+  );
+}
+
+/// "Pause memory": Chingu stops asking to remember things and stops using
+/// what it remembers until it's turned back on. Nothing is deleted.
+class _PauseMemoryTile extends StatefulWidget {
+  const _PauseMemoryTile();
+
+  @override
+  State<_PauseMemoryTile> createState() => _PauseMemoryTileState();
+}
+
+class _PauseMemoryTileState extends State<_PauseMemoryTile> {
+  final store = getIt<MemoryStore>();
+
+  @override
+  void initState() {
+    super.initState();
+    store.loadSettings();
+  }
+
+  @override
+  Widget build(BuildContext context) => Observer(
+    builder: (_) => SwitchListTile(
+      contentPadding: const EdgeInsets.symmetric(horizontal: 20),
+      secondary: const Icon(
+        Icons.pause_circle_outline_rounded,
+        color: AppColors.secondaryText,
+      ),
+      title: Text('Pause memory', style: AppText.body.copyWith(fontSize: 16)),
+      subtitle: Text(
+        store.paused
+            ? 'Chingu won’t ask to remember things or use what it knows. Saved memories stay.'
+            : 'Stop asking to remember things for a while. Nothing is deleted.',
+        style: AppText.meta,
+      ),
+      value: store.paused,
+      onChanged: store.pauseBusy
+          ? null
+          : (v) async {
+              try {
+                await store.setPaused(v);
+              } on ApiException catch (e) {
+                if (context.mounted) {
+                  ScaffoldMessenger.of(
+                    context,
+                  ).showSnackBar(SnackBar(content: Text(e.message)));
+                }
+              }
+            },
+    ),
   );
 }

@@ -62,6 +62,21 @@ class MemoryApi {
     },
   );
 
+  /// Whether memory is paused: Chingu neither asks to remember nor uses what
+  /// it remembers. Saved memories stay.
+  Future<bool> paused() async {
+    final data = await _client.get('/chingu/me/memory-settings');
+    return data is Map && data['paused'] == true;
+  }
+
+  Future<bool> setPaused(bool paused) async {
+    final data = await _client.put(
+      '/chingu/me/memory-settings',
+      body: {'paused': paused},
+    );
+    return data is Map ? data['paused'] == true : paused;
+  }
+
   Future<void> forgetAll() => _client.delete('/chingu/memories');
 
   /// Deletes all chats and memories.

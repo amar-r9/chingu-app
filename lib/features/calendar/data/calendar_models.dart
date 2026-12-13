@@ -1,6 +1,7 @@
 import 'package:intl/intl.dart';
 
-/// An event Chingu added to the user's Google Calendar.
+/// An event in the user's Google Calendar, or one Chingu proposes to add
+/// ([status] PENDING) that isn't written until the user confirms.
 class CalendarEvent {
   CalendarEvent({
     required this.id,
@@ -10,6 +11,7 @@ class CalendarEvent {
     this.location,
     this.link,
     this.removed = false,
+    this.status,
   });
 
   final String id;
@@ -21,6 +23,9 @@ class CalendarEvent {
   final String? location;
   final String? link;
   final bool removed;
+
+  /// Only on a proposal: PENDING until confirmed.
+  final String? status;
 
   bool get allDay => start.length == 10;
 
@@ -50,5 +55,6 @@ class CalendarEvent {
     location: j['location'] as String?,
     link: j['link'] as String?,
     removed: j['removed'] == true,
+    status: j['status'] as String?,
   );
 }

@@ -17,6 +17,7 @@ class FakeBackend {
   String? lookup;
   final suggestions = <Map<String, dynamic>>[];
   int refreshCalls = 0;
+  bool memoryPaused = false;
   bool expireAccessOnce = false;
 
   Map<String, dynamic> _ok(Object? data) => {
@@ -157,6 +158,36 @@ class FakeBackend {
       memories.removeWhere((x) => x['id'] == one.group(1));
       return http.Response('', 204);
     }
+    final confirm = RegExp(
+      r'^/chingu/calendar/proposals/([^/]+)/confirm$',
+    ).firstMatch(path);
+    if (confirm != null) {
+      final ev =
+          replyCards.firstWhere(
+                (c) => (c['event'] as Map?)?['id'] == confirm.group(1),
+              )['event']
+              as Map;
+      return _json(
+        _ok(
+          {
+            ...ev,
+            'id': 'added-${ev['id']}',
+            'link': 'https://calendar.google.com/event?eid=2',
+            'removed': false,
+          }..remove('status'),
+        ),
+      );
+    }
+    if (RegExp(r'^/chingu/calendar/proposals/[^/]+$').hasMatch(path) &&
+        m == 'DELETE') {
+      return http.Response('', 204);
+    }
+    if (path == '/chingu/me/memory-settings') {
+      if (m == 'PUT') {
+        memoryPaused = (jsonDecode(req.body) as Map)['paused'] == true;
+      }
+      return _json(_ok({'paused': memoryPaused}));
+    }
     if (path == '/chingu/suggestions') return _json(_ok(suggestions));
     final undo = RegExp(
       r'^/chingu/calendar/events/([^/]+)/undo$',
@@ -222,6 +253,19 @@ const askToRemember = {
     'id': 'p1',
     'text': 'Likes witty mysteries that aren’t too dark',
     'category': 'MOVIES',
+    'status': 'PENDING',
+  },
+};
+
+const dinnerProposal = {
+  'type': 'calendar_proposal',
+  'event': {
+    'id': 'cp1',
+    'title': 'Dinner with Mom',
+    'start': '2026-12-19T19:00',
+    'end': '2026-12-19T21:00',
+    'timeZone': 'Asia/Kolkata',
+    'location': 'Aminia, Kolkata',
     'status': 'PENDING',
   },
 };

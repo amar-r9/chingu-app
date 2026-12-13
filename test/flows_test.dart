@@ -280,6 +280,75 @@ void main() {
     expect(find.text('Undo'), findsNothing);
   });
 
+  testWidgets('a proposed event is added only after Add', (tester) async {
+    final backend = FakeBackend()..replyCards = [dinnerProposal];
+    await pumpApp(
+      tester,
+      backend,
+      route: AppRoutes.chat,
+      google: FakeGoogle()..allowed = true,
+    );
+    await tester.tap(find.text('Find a film'));
+    await settle(tester, 5000);
+
+    expect(find.text('ADD TO YOUR CALENDAR?'), findsOneWidget);
+    expect(
+      backend.requests.where((r) => r.url.path.contains('/calendar/')),
+      isEmpty,
+    );
+
+    await tester.tap(find.text('Add to calendar'));
+    await settle(tester);
+    final confirm = backend.requests.singleWhere(
+      (r) => r.url.path.endsWith('/calendar/proposals/cp1/confirm'),
+    );
+    expect(jsonDecode(confirm.body), {'calendarToken': 'cal-1'});
+    expect(find.text('IN YOUR CALENDAR'), findsOneWidget);
+  });
+
+  testWidgets('Not now on a proposed event adds nothing', (tester) async {
+    final backend = FakeBackend()..replyCards = [dinnerProposal];
+    await pumpApp(
+      tester,
+      backend,
+      route: AppRoutes.chat,
+      google: FakeGoogle()..allowed = true,
+    );
+    await tester.tap(find.text('Find a film'));
+    await settle(tester, 5000);
+
+    await tester.tap(find.text('Not now'));
+    await settle(tester);
+    expect(
+      backend.requests.where(
+        (r) =>
+            r.method == 'DELETE' &&
+            r.url.path.endsWith('/calendar/proposals/cp1'),
+      ),
+      hasLength(1),
+    );
+    expect(
+      backend.requests.where((r) => r.url.path.endsWith('/confirm')),
+      isEmpty,
+    );
+    expect(find.text('Okay, I didn’t add it.'), findsOneWidget);
+  });
+
+  testWidgets('memory can be paused from Settings', (tester) async {
+    final backend = FakeBackend();
+    await pumpApp(tester, backend, route: AppRoutes.settings);
+    expect(find.text('Pause memory'), findsOneWidget);
+
+    await tester.tap(find.text('Pause memory'));
+    await settle(tester);
+    final put = backend.requests.singleWhere(
+      (r) => r.method == 'PUT' && r.url.path.endsWith('/me/memory-settings'),
+    );
+    expect(jsonDecode(put.body), {'paused': true});
+    expect(backend.memoryPaused, isTrue);
+    expect(find.textContaining('Saved memories stay'), findsOneWidget);
+  });
+
   testWidgets('a 401 refreshes once and retries', (tester) async {
     final backend = FakeBackend()..expireAccessOnce = true;
     await pumpApp(tester, backend, route: AppRoutes.chat);

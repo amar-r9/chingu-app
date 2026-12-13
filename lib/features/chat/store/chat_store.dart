@@ -85,6 +85,17 @@ abstract class ChatStoreBase with Store {
   ObservableMap<String, ProposalState> proposals =
       ObservableMap<String, ProposalState>();
 
+  /// "Add to your calendar?" cards by proposal id. Only Add writes to the
+  /// calendar.
+  @observable
+  ObservableMap<String, ProposalState> eventProposals =
+      ObservableMap<String, ProposalState>();
+
+  /// Events added from a proposal, by proposal id.
+  @observable
+  ObservableMap<String, CalendarEvent> added =
+      ObservableMap<String, CalendarEvent>();
+
   /// True when the last failure was 409 MEMORY_FULL.
   @observable
   bool memoryFull = false;
@@ -370,6 +381,10 @@ abstract class ChatStoreBase with Store {
   void _syncProposals(List<ChatMessage> list) {
     for (final m in list) {
       for (final c in m.cards) {
+        if (c.isCalendarProposal) {
+          eventProposals.putIfAbsent(c.event!.id, () => ProposalState.pending);
+          continue;
+        }
         if (!c.isMemoryProposal) continue;
         final mem = c.memory!;
         final expired =
@@ -450,6 +465,65 @@ abstract class ChatStoreBase with Store {
     }
   }
 
+  /// "Add to calendar" on a proposal. Asks for calendar access first if it
+  /// isn't connected yet.
+  Future<void> confirmEvent(CalendarEvent proposal) async {
+    if (eventProposals[proposal.id] != ProposalState.pending) return;
+    runInAction(() => eventProposals[proposal.id] = ProposalState.saving);
+    try {
+      var token = await calendar.token();
+      if (token == null && !calendar.connected && await calendar.connect()) {
+        token = await calendar.token();
+      }
+      if (token == null) {
+        runInAction(() {
+          eventProposals[proposal.id] = ProposalState.pending;
+          notice =
+              calendar.error ??
+              'Connect your Google Calendar first, then tap Add again.';
+        });
+        return;
+      }
+      final event = await calendarApi.confirm(proposal.id, token);
+      runInAction(() {
+        added[proposal.id] = event;
+        eventProposals[proposal.id] = ProposalState.saved;
+        character = ChinguAnimation.permissionConnected;
+      });
+    } on ApiException catch (e) {
+      runInAction(() {
+        switch (e.status) {
+          case 410:
+            eventProposals[proposal.id] = ProposalState.expired;
+          case 404:
+            eventProposals[proposal.id] = ProposalState.dismissed;
+          default:
+            eventProposals[proposal.id] = ProposalState.pending;
+            notice = e.message;
+        }
+      });
+    }
+  }
+
+  /// "Not now" on a proposal: nothing is added.
+  Future<void> declineEvent(CalendarEvent proposal) async {
+    if (eventProposals[proposal.id] != ProposalState.pending) return;
+    runInAction(() => eventProposals[proposal.id] = ProposalState.saving);
+    try {
+      await calendarApi.decline(proposal.id);
+      runInAction(() => eventProposals[proposal.id] = ProposalState.dismissed);
+    } on ApiException catch (e) {
+      runInAction(() {
+        if (e.status == 404 || e.status == 410) {
+          eventProposals[proposal.id] = ProposalState.dismissed;
+        } else {
+          eventProposals[proposal.id] = ProposalState.pending;
+          notice = e.message;
+        }
+      });
+    }
+  }
+
   /// Undo on a "Remembered" card: the memory is deleted for good.
   Future<void> undoMemory(Memory memory) async {
     if (forgotten.contains(memory.id)) return;
@@ -505,6 +579,8 @@ abstract class ChatStoreBase with Store {
     conversationId = null;
     messages.clear();
     proposals.clear();
+    eventProposals.clear();
+    added.clear();
     notice = null;
     if (suggestions.isEmpty) unawaited(loadSuggestions());
   }
@@ -516,6 +592,8 @@ abstract class ChatStoreBase with Store {
     messages.clear();
     suggestions.clear();
     proposals.clear();
+    eventProposals.clear();
+    added.clear();
     memoryFull = false;
     forgotten.clear();
     events.clear();

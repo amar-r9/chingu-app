@@ -65,10 +65,11 @@ Same Google Cloud project as the sign-in. No code change is needed.
 | 04 First chat | `features/onboarding/view/first_chat_page.dart` | none |
 | 05 Chat home + live chat | `features/chat/view/chat_page.dart` | conversations, streamed messages (SSE), `GET /chingu/suggestions` |
 | 08 "Remember this?" card | `features/chat/view/memory_proposal_card.dart` | `approve` / `DELETE` on the Yes / No buttons only |
+| "Add to your calendar?" card | `features/chat/view/memory_proposal_card.dart` | `POST /chingu/calendar/proposals/{id}/confirm` / `DELETE` on Add / Not now |
 | Calendar and suggestion cards | `features/chat/view/action_cards.dart` | Undo: `POST /chingu/calendar/events/{id}/undo` |
 | Connect Google Calendar (Memories and Settings) | `features/calendar/` | the token goes along with each message |
 | 16 Memories | `features/memories/view/memories_page.dart` | `GET/PATCH/DELETE /chingu/memories` |
-| Settings | `features/settings/view/settings_page.dart` | forget all, delete data, sign out, delete account |
+| Settings | `features/settings/view/settings_page.dart` | pause memory (`GET/PUT /chingu/me/memory-settings`), forget all, delete data, sign out, delete account |
 | 06, 07, 09–15 | `features/preview/view/preview_screen_page.dart` | none: sample content |
 
 Screens 06, 07 and 09–15 are still sample content,
@@ -85,7 +86,12 @@ built natively with the spec's copy and reachable from Settings → "Preview upc
 - An older `memory_saved` card (from replies before consent came back) still
   shows as "Remembered" with Undo.
 - The calendar is used only after the user taps Connect and allows it at
-  Google. Added events show with Undo. Chingu never invites other people.
+  Google. Chingu reads free/busy times only. It never adds an event on its
+  own: it shows "Add to your calendar?" and only **Add to calendar** writes it
+  (`POST /chingu/calendar/proposals/{id}/confirm`). Added events show with
+  Undo. Chingu never invites other people.
+- **Pause memory** (Settings) stops "Remember this?" questions and the use of
+  saved memories until it's turned off. Nothing is deleted.
 - Nothing is bought, booked or sent to other people.
 
 ### Animations

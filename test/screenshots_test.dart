@@ -90,8 +90,9 @@ void main() {
 
   testWidgets('05b live chat with cards', (t) async {
     final b = FakeBackend()
-      ..replyText = 'Done. Dinner with Mom is in your calendar for Saturday.'
-      ..replyCards = [askToRemember, dinner];
+      ..replyText =
+          'Want me to put dinner with Mom in your calendar for Saturday?'
+      ..replyCards = [askToRemember, dinnerProposal];
     await pumpApp(
       t,
       b,
@@ -106,9 +107,9 @@ void main() {
     await t.tap(find.bySemanticsLabel('Send message'));
     await settle(t, 5000);
     await _shot(t, '05b-live-chat');
-    await t.tap(find.text('Undo').last);
+    await t.tap(find.text('Add to calendar'));
     await settle(t, 600);
-    await _shot(t, '05c-event-undone');
+    await _shot(t, '05c-event-added');
   }, skip: _skip);
 
   for (final p in previewScreens) {

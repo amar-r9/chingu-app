@@ -30,6 +30,9 @@ class ChatCard {
   bool get isRemembered => type == 'memory_saved' && memory != null;
   bool get isCalendarEvent => type == 'calendar_event' && event != null;
 
+  /// "Add to your calendar?": nothing is added until the user taps Add.
+  bool get isCalendarProposal => type == 'calendar_proposal' && event != null;
+
   factory ChatCard.fromJson(Map<String, dynamic> j) {
     final m = j['memory'];
     final e = j['event'];

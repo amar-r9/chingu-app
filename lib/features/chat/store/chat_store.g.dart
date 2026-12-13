@@ -240,6 +240,39 @@ mixin _$ChatStore on ChatStoreBase, Store {
     });
   }
 
+  late final _$eventProposalsAtom = Atom(
+    name: 'ChatStoreBase.eventProposals',
+    context: context,
+  );
+
+  @override
+  ObservableMap<String, ProposalState> get eventProposals {
+    _$eventProposalsAtom.reportRead();
+    return super.eventProposals;
+  }
+
+  @override
+  set eventProposals(ObservableMap<String, ProposalState> value) {
+    _$eventProposalsAtom.reportWrite(value, super.eventProposals, () {
+      super.eventProposals = value;
+    });
+  }
+
+  late final _$addedAtom = Atom(name: 'ChatStoreBase.added', context: context);
+
+  @override
+  ObservableMap<String, CalendarEvent> get added {
+    _$addedAtom.reportRead();
+    return super.added;
+  }
+
+  @override
+  set added(ObservableMap<String, CalendarEvent> value) {
+    _$addedAtom.reportWrite(value, super.added, () {
+      super.added = value;
+    });
+  }
+
   late final _$memoryFullAtom = Atom(
     name: 'ChatStoreBase.memoryFull',
     context: context,
@@ -422,6 +455,8 @@ character: ${character},
 activity: ${activity},
 suggestions: ${suggestions},
 proposals: ${proposals},
+eventProposals: ${eventProposals},
+added: ${added},
 memoryFull: ${memoryFull},
 forgotten: ${forgotten},
 events: ${events},

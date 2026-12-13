@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../common/widgets/cards.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text.dart';
+import '../../calendar/data/calendar_models.dart';
 import '../../memories/data/memory_models.dart';
 import '../store/chat_store.dart';
 
@@ -36,7 +37,7 @@ class MemoryProposalCard extends StatelessWidget {
             ProposalState.pending => Row(
               children: [
                 Expanded(
-                  child: _Pill(
+                  child: ChoicePill(
                     label: 'Yes, remember',
                     primary: true,
                     onTap: onYes,
@@ -44,7 +45,7 @@ class MemoryProposalCard extends StatelessWidget {
                 ),
                 const SizedBox(width: 8),
                 Expanded(
-                  child: _Pill(label: 'No thanks', onTap: onNo),
+                  child: ChoicePill(label: 'No thanks', onTap: onNo),
                 ),
               ],
             ),
@@ -90,8 +91,14 @@ class MemoryProposalCard extends StatelessWidget {
   );
 }
 
-class _Pill extends StatelessWidget {
-  const _Pill({required this.label, required this.onTap, this.primary = false});
+/// One of the two answers on a question card.
+class ChoicePill extends StatelessWidget {
+  const ChoicePill({
+    super.key,
+    required this.label,
+    required this.onTap,
+    this.primary = false,
+  });
 
   final String label;
   final VoidCallback onTap;
@@ -124,4 +131,93 @@ class _Pill extends StatelessWidget {
       ),
     );
   }
+}
+
+/// "Add to your calendar?": nothing is written to Google Calendar until the
+/// user taps Add.
+class CalendarProposalCard extends StatelessWidget {
+  const CalendarProposalCard({
+    super.key,
+    required this.event,
+    required this.state,
+    required this.onAdd,
+    required this.onNo,
+  });
+
+  final CalendarEvent event;
+  final ProposalState state;
+  final VoidCallback onAdd;
+  final VoidCallback onNo;
+
+  @override
+  Widget build(BuildContext context) {
+    return ChinguCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('ADD TO YOUR CALENDAR?', style: AppText.eyebrow),
+          const SizedBox(height: 8),
+          Text(event.title, style: AppText.cardTitle),
+          const SizedBox(height: 4),
+          Text(
+            [event.when, ?event.location].join('\n'),
+            style: AppText.cardDescription.copyWith(fontSize: 14),
+          ),
+          const SizedBox(height: 12),
+          switch (state) {
+            ProposalState.pending => Row(
+              children: [
+                Expanded(
+                  child: ChoicePill(
+                    label: 'Add to calendar',
+                    primary: true,
+                    onTap: onAdd,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: ChoicePill(label: 'Not now', onTap: onNo),
+                ),
+              ],
+            ),
+            ProposalState.saving => const SizedBox(
+              height: 44,
+              child: Center(
+                child: SizedBox.square(
+                  dimension: 20,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: AppColors.crimson,
+                  ),
+                ),
+              ),
+            ),
+            ProposalState.saved => _line(
+              Icons.check_circle_rounded,
+              'Added to your calendar',
+            ),
+            ProposalState.dismissed => _line(
+              Icons.do_not_disturb_on_outlined,
+              'Okay, I didn’t add it.',
+            ),
+            ProposalState.expired => _line(
+              Icons.schedule_rounded,
+              'This suggestion has expired.',
+            ),
+          },
+        ],
+      ),
+    );
+  }
+
+  Widget _line(IconData icon, String text) => SizedBox(
+    height: 32,
+    child: Row(
+      children: [
+        Icon(icon, size: 18, color: AppColors.crimson),
+        const SizedBox(width: 8),
+        Expanded(child: Text(text, style: AppText.cardDescription)),
+      ],
+    ),
+  );
 }

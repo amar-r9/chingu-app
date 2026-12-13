@@ -209,6 +209,21 @@ class _ChatPageState extends State<ChatPage> {
           onYes: () => store.approve(c.memory!),
           onNo: () => store.decline(c.memory!),
         ),
+      ] else if (c.isCalendarProposal) ...[
+        gap12,
+        if (store.added[c.event!.id] case final ev?)
+          CalendarEventCard(
+            event: store.events[ev.id] ?? ev,
+            busy: store.removing.contains(ev.id),
+            onUndo: () => store.undoEvent(ev),
+          )
+        else
+          CalendarProposalCard(
+            event: c.event!,
+            state: store.eventProposals[c.event!.id] ?? ProposalState.pending,
+            onAdd: () => store.confirmEvent(c.event!),
+            onNo: () => store.declineEvent(c.event!),
+          ),
       ] else if (c.isRemembered) ...[
         gap8,
         RememberedCard(

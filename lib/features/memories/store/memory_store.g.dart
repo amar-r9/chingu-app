@@ -81,6 +81,62 @@ mixin _$MemoryStore on MemoryStoreBase, Store {
     });
   }
 
+  late final _$pausedAtom = Atom(
+    name: 'MemoryStoreBase.paused',
+    context: context,
+  );
+
+  @override
+  bool get paused {
+    _$pausedAtom.reportRead();
+    return super.paused;
+  }
+
+  @override
+  set paused(bool value) {
+    _$pausedAtom.reportWrite(value, super.paused, () {
+      super.paused = value;
+    });
+  }
+
+  late final _$pauseBusyAtom = Atom(
+    name: 'MemoryStoreBase.pauseBusy',
+    context: context,
+  );
+
+  @override
+  bool get pauseBusy {
+    _$pauseBusyAtom.reportRead();
+    return super.pauseBusy;
+  }
+
+  @override
+  set pauseBusy(bool value) {
+    _$pauseBusyAtom.reportWrite(value, super.pauseBusy, () {
+      super.pauseBusy = value;
+    });
+  }
+
+  late final _$loadSettingsAsyncAction = AsyncAction(
+    'MemoryStoreBase.loadSettings',
+    context: context,
+  );
+
+  @override
+  Future<void> loadSettings() {
+    return _$loadSettingsAsyncAction.run(() => super.loadSettings());
+  }
+
+  late final _$setPausedAsyncAction = AsyncAction(
+    'MemoryStoreBase.setPaused',
+    context: context,
+  );
+
+  @override
+  Future<void> setPaused(bool value) {
+    return _$setPausedAsyncAction.run(() => super.setPaused(value));
+  }
+
   late final _$loadAsyncAction = AsyncAction(
     'MemoryStoreBase.load',
     context: context,
@@ -154,7 +210,9 @@ mixin _$MemoryStore on MemoryStoreBase, Store {
 memories: ${memories},
 loading: ${loading},
 loaded: ${loaded},
-error: ${error}
+error: ${error},
+paused: ${paused},
+pauseBusy: ${pauseBusy}
     ''';
   }
 }
