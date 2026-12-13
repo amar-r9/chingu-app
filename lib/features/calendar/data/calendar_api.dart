@@ -9,10 +9,15 @@ class CalendarApi {
   final ApiClient _client;
 
   /// "Add to calendar" on a proposal. Returns the event as added.
-  Future<CalendarEvent> confirm(String proposalId, String calendarToken) async {
+  /// [token] is the Google token, or the Microsoft one for an Outlook event.
+  Future<CalendarEvent> confirm(
+    String proposalId,
+    String token, {
+    bool outlook = false,
+  }) async {
     final data = await _client.post(
       '/chingu/calendar/proposals/$proposalId/confirm',
-      body: {'calendarToken': calendarToken},
+      body: {outlook ? 'outlookToken' : 'calendarToken': token},
     );
     return CalendarEvent.fromJson((data as Map).cast<String, dynamic>());
   }
@@ -22,10 +27,14 @@ class CalendarApi {
       _client.delete('/chingu/calendar/proposals/$proposalId');
 
   /// Takes the event out of Google Calendar again.
-  Future<CalendarEvent> undo(String eventId, String calendarToken) async {
+  Future<CalendarEvent> undo(
+    String eventId,
+    String token, {
+    bool outlook = false,
+  }) async {
     final data = await _client.post(
       '/chingu/calendar/events/$eventId/undo',
-      body: {'calendarToken': calendarToken},
+      body: {outlook ? 'outlookToken' : 'calendarToken': token},
     );
     return CalendarEvent.fromJson((data as Map).cast<String, dynamic>());
   }

@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
 
+import '../../core/di/di.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
+import '../../core/voice/voice_input.dart';
 
-/// "Message Chingu" input. Empty: crimson microphone (voice). Typed: send.
+/// "Message Chingu" input. Empty: crimson microphone (tap to speak; the words
+/// fill the box for the user to check and send). Typed: send.
 class Composer extends StatefulWidget {
   const Composer({super.key, this.onSend, this.enabled = true, this.onAttach});
 
@@ -19,6 +22,8 @@ class _ComposerState extends State<Composer> {
   final _controller = TextEditingController();
   final _focus = FocusNode();
   bool _hasText = false;
+  bool _listening = false;
+  String _before = '';
 
   @override
   void initState() {
@@ -31,6 +36,7 @@ class _ComposerState extends State<Composer> {
 
   @override
   void dispose() {
+    if (_listening) getIt<VoiceInput>().stop();
     _controller.dispose();
     _focus.dispose();
     super.dispose();
@@ -43,14 +49,42 @@ class _ComposerState extends State<Composer> {
     _controller.clear();
   }
 
-  void _voice() {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        const SnackBar(
-          content: Text('Voice chat is coming soon. For now, type to me.'),
-        ),
-      );
+  Future<void> _voice() async {
+    final voice = getIt.isRegistered<VoiceInput>() ? getIt<VoiceInput>() : null;
+    if (_listening) {
+      await voice?.stop();
+      return;
+    }
+    _before = _controller.text.trim();
+    final ok =
+        voice != null &&
+        await voice.start(
+          onText: (words) {
+            if (!mounted) return;
+            final text = [_before, words].where((s) => s.isNotEmpty).join(' ');
+            _controller.value = TextEditingValue(
+              text: text,
+              selection: TextSelection.collapsed(offset: text.length),
+            );
+          },
+          onDone: () {
+            if (mounted) setState(() => _listening = false);
+          },
+        );
+    if (!mounted) return;
+    if (ok) {
+      setState(() => _listening = true);
+    } else {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(
+            content: Text(
+              'I can’t hear you right now. Check that Chingu may use the microphone and speech recognition in your phone’s settings.',
+            ),
+          ),
+        );
+    }
   }
 
   @override
@@ -100,7 +134,7 @@ class _ComposerState extends State<Composer> {
                   style: AppText.composer,
                   cursorColor: AppColors.crimson,
                   decoration: InputDecoration(
-                    hintText: 'Message Chingu',
+                    hintText: _listening ? 'Listening…' : 'Message Chingu',
                     hintStyle: AppText.composer.copyWith(
                       color: AppColors.secondaryText,
                     ),
@@ -113,7 +147,7 @@ class _ComposerState extends State<Composer> {
               ),
             ),
             const SizedBox(width: 8),
-            _hasText
+            _hasText && !_listening
                 ? _RoundButton(
                     semantics: 'Send message',
                     background: AppColors.crimson,
@@ -125,11 +159,13 @@ class _ComposerState extends State<Composer> {
                     ),
                   )
                 : _RoundButton(
-                    semantics: 'Start voice chat',
+                    semantics: _listening
+                        ? 'Stop listening'
+                        : 'Speak to Chingu',
                     background: AppColors.crimson,
                     onTap: _voice,
-                    child: const Icon(
-                      Icons.mic_none_rounded,
+                    child: Icon(
+                      _listening ? Icons.stop_rounded : Icons.mic_none_rounded,
                       color: Colors.white,
                       size: 24,
                     ),

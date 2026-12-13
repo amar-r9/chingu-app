@@ -1,5 +1,6 @@
 import '../../calendar/data/calendar_models.dart';
 import '../../memories/data/memory_models.dart';
+import '../../reminders/data/reminder_models.dart';
 
 class Conversation {
   Conversation({required this.id, this.title, this.updatedAt});
@@ -17,11 +18,17 @@ class Conversation {
 
 /// A card under an assistant reply. Unknown types are kept but not shown.
 class ChatCard {
-  ChatCard({required this.type, this.memory, this.event});
+  ChatCard({required this.type, this.memory, this.event, this.reminder});
 
   final String type;
   final Memory? memory;
   final CalendarEvent? event;
+  final Reminder? reminder;
+
+  /// "Remind you?" or an already set reminder.
+  bool get isReminder =>
+      (type == 'reminder_proposal' || type == 'reminder_set') &&
+      reminder != null;
 
   /// "Remember this?": nothing is saved until the user taps Yes.
   bool get isMemoryProposal => type == 'memory_proposal' && memory != null;
@@ -36,7 +43,9 @@ class ChatCard {
   factory ChatCard.fromJson(Map<String, dynamic> j) {
     final m = j['memory'];
     final e = j['event'];
+    final r = j['reminder'];
     return ChatCard(
+      reminder: r is Map ? Reminder.fromJson(r.cast()) : null,
       type: j['type'] as String? ?? 'unknown',
       memory: m is Map ? Memory.fromJson(m.cast<String, dynamic>()) : null,
       event: e is Map ? CalendarEvent.fromJson(e.cast()) : null,

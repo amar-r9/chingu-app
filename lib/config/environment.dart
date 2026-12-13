@@ -21,6 +21,13 @@ abstract class AppConfig {
     defaultValue: GoogleClientIds.ios,
   );
 
+  /// Microsoft Entra (Azure) app registration for Outlook calendar. Empty
+  /// until it exists: the Outlook row then says it isn't set up yet.
+  String get microsoftClientId => const String.fromEnvironment(
+    'MICROSOFT_CLIENT_ID',
+    defaultValue: MicrosoftClientIds.app,
+  );
+
   /// Shows the "Preview upcoming screens" entry in settings (screens 06-15).
   bool get showPrototypeTour => true;
 
@@ -34,6 +41,12 @@ class GoogleClientIds {
       '77039679890-g3cemedmlnsgm2f1j88h9c9bdr0qq0c9.apps.googleusercontent.com';
   static const ios =
       '77039679890-9kmivpq547vh4p9fe2iklfq41k8bum2j.apps.googleusercontent.com';
+}
+
+/// Paste the Microsoft app (client) ID here once the Entra app registration
+/// exists (README: Outlook calendar setup), or pass --dart-define.
+class MicrosoftClientIds {
+  static const app = '';
 }
 
 class Environment {

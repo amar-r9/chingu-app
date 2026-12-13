@@ -54,6 +54,23 @@ Same Google Cloud project as the sign-in. No code change is needed.
 3. Audience → Test users: add the Google accounts that will try it. Google must
    verify the app before anyone else can connect without a warning.
 
+## Outlook calendar setup (one time)
+
+In the Microsoft Entra admin center (entra.microsoft.com), signed in with the
+Chingu Microsoft account: App registrations → New registration.
+
+1. Name "Chingu". Supported accounts: **any organizational directory and
+   personal Microsoft accounts**.
+2. Authentication → Add a platform → **Mobile and desktop applications** →
+   custom redirect URI `msauth.com.meraiapp.chingu://auth`.
+3. API permissions → Microsoft Graph → Delegated: `User.Read`,
+   `Calendars.ReadWrite`, `offline_access` (no admin consent needed).
+4. Copy the **Application (client) ID** into
+   `lib/config/environment.dart` → `MicrosoftClientIds.app` (or pass
+   `--dart-define=MICROSOFT_CLIENT_ID=...`).
+
+Until then the Outlook row says it isn't set up yet.
+
 ## What's where
 
 | Screen | Code | Backend |
@@ -90,6 +107,21 @@ built natively with the spec's copy and reachable from Settings → "Preview upc
   own: it shows "Add to your calendar?" and only **Add to calendar** writes it
   (`POST /chingu/calendar/proposals/{id}/confirm`). Added events show with
   Undo. Chingu never invites other people.
+- **Voice:** the mic listens only while the user has tapped it (on-device
+  speech recognition). The words fill the box; nothing is sent until the user
+  taps Send.
+- **Your city** (Settings) is typed in, or looked up once with "Use my
+  location once" (coarse, turned into a city name on the phone; the
+  coordinates never leave it). Saved with `PUT /chingu/me/place`. No
+  background location.
+- **Reminders:** Chingu only proposes ("Remind you?"). **Set reminder** asks
+  for notification permission, records the yes
+  (`POST /chingu/reminders/{id}/confirm`) and schedules a local notification.
+  Set reminders are scheduled again after a reinstall
+  (`GET /chingu/reminders?status=SET`).
+- **Outlook:** Microsoft sign-in on the phone (PKCE); the refresh token stays
+  in the keychain and a short-lived token goes with each message as
+  `outlookToken`. Same free/busy and ask-before-adding rules as Google.
 - **Pause memory** (Settings) stops "Remember this?" questions and the use of
   saved memories until it's turned off. Nothing is deleted.
 - Nothing is bought, booked or sent to other people.

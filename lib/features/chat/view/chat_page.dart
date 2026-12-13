@@ -11,6 +11,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text.dart';
 import '../../auth/store/auth_store.dart';
 import '../../calendar/store/calendar_store.dart';
+import '../../outlook/store/outlook_store.dart';
 import '../data/chat_models.dart';
 import '../store/chat_store.dart';
 import 'action_cards.dart';
@@ -74,7 +75,10 @@ class _ChatPageState extends State<ChatPage> {
   void initState() {
     super.initState();
     final user = getIt<AuthStore>().user;
-    if (user != null) getIt<CalendarStore>().load(user.id);
+    if (user != null) {
+      getIt<CalendarStore>().load(user.id);
+      getIt<OutlookStore>().load(user.id);
+    }
     store.init();
   }
 
@@ -208,6 +212,14 @@ class _ChatPageState extends State<ChatPage> {
           state: store.proposals[c.memory!.id] ?? ProposalState.pending,
           onYes: () => store.approve(c.memory!),
           onNo: () => store.decline(c.memory!),
+        ),
+      ] else if (c.isReminder) ...[
+        gap12,
+        ReminderCard(
+          reminder: c.reminder!,
+          state: store.reminderStates[c.reminder!.id] ?? ProposalState.pending,
+          onSet: () => store.setReminder(c.reminder!),
+          onDrop: () => store.dropReminder(c.reminder!),
         ),
       ] else if (c.isCalendarProposal) ...[
         gap12,

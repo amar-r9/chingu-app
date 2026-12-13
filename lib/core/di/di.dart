@@ -11,8 +11,16 @@ import '../../features/chat/store/chat_store.dart';
 import '../../features/memories/data/memory_api.dart';
 import '../../features/memories/store/memory_store.dart';
 import '../../features/onboarding/store/onboarding_store.dart';
+import '../../features/outlook/data/microsoft_auth_service.dart';
+import '../../features/outlook/store/outlook_store.dart';
+import '../../features/place/data/place_api.dart';
+import '../../features/place/data/place_lookup.dart';
+import '../../features/place/store/place_store.dart';
+import '../../features/reminders/data/reminder_api.dart';
+import '../../features/reminders/data/reminder_scheduler.dart';
 import '../network/api_client.dart';
 import '../network/secure_storage_service.dart';
+import '../voice/voice_input.dart';
 
 final getIt = GetIt.instance;
 
@@ -20,6 +28,10 @@ final getIt = GetIt.instance;
 Future<void> initDI({
   http.Client? httpClient,
   GoogleAuthService? google,
+  MicrosoftAuthService? microsoft,
+  VoiceInput? voice,
+  PlaceLookup? placeLookup,
+  ReminderScheduler? reminders,
 }) async {
   // Core
   getIt.registerSingleton<SecureStorageService>(SecureStorageService());
@@ -33,6 +45,17 @@ Future<void> initDI({
   getIt.registerSingleton<MemoryApi>(MemoryApi(getIt<ApiClient>()));
   getIt.registerSingleton<CalendarApi>(CalendarApi(getIt<ApiClient>()));
   getIt.registerSingleton<GoogleAuthService>(google ?? GoogleAuthService());
+  getIt.registerSingleton<MicrosoftAuthService>(
+    microsoft ?? MicrosoftAuthService(),
+  );
+  getIt.registerSingleton<PlaceApi>(PlaceApi(getIt<ApiClient>()));
+  getIt.registerSingleton<ReminderApi>(ReminderApi(getIt<ApiClient>()));
+
+  // On-device
+  getIt.registerSingleton<VoiceInput>(voice ?? DeviceVoiceInput());
+  getIt.registerSingleton<ReminderScheduler>(
+    reminders ?? DeviceReminderScheduler(),
+  );
 
   // Stores
   getIt.registerSingleton<AuthStore>(
@@ -56,6 +79,18 @@ Future<void> initDI({
       storage: getIt<SecureStorageService>(),
     ),
   );
+  getIt.registerSingleton<OutlookStore>(
+    OutlookStore(
+      microsoft: getIt<MicrosoftAuthService>(),
+      storage: getIt<SecureStorageService>(),
+    ),
+  );
+  getIt.registerSingleton<PlaceStore>(
+    PlaceStore(
+      api: getIt<PlaceApi>(),
+      lookup: placeLookup ?? DevicePlaceLookup(),
+    ),
+  );
   getIt.registerSingleton<ChatStore>(
     ChatStore(
       api: getIt<ChatApi>(),
@@ -63,6 +98,9 @@ Future<void> initDI({
       onboarding: getIt<OnboardingStore>(),
       calendar: getIt<CalendarStore>(),
       calendarApi: getIt<CalendarApi>(),
+      reminderApi: getIt<ReminderApi>(),
+      reminders: getIt<ReminderScheduler>(),
+      outlook: getIt<OutlookStore>(),
     ),
   );
 }
@@ -71,6 +109,8 @@ Future<void> initDI({
 void resetUserStores() {
   getIt<ChatStore>().reset();
   getIt<CalendarStore>().reset();
+  getIt<OutlookStore>().reset();
+  getIt<PlaceStore>().reset();
   getIt<MemoryStore>().reset();
   getIt<OnboardingStore>().reset();
 }

@@ -12,7 +12,21 @@
 				<string>$(GOOGLE_REVERSED_CLIENT_ID)</string>
 			</array>
 		</dict>
+		<dict>
+			<key>CFBundleTypeRole</key>
+			<string>Editor</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>msauth.com.meraiapp.chingu</string>
+			</array>
+		</dict>
 	</array>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Chingu listens only while you tap the microphone to speak.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>Your words are turned into text so you can check them before sending.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Used once, when you ask, to fill in your city for shows nearby. Never tracked.</string>
 	<key>LSApplicationQueriesSchemes</key>
 	<array>
 		<string>https</string>

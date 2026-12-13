@@ -49,6 +49,11 @@ class SecureStorageService {
     await _storage.delete(key: _userKey);
   }
 
+  Future<String?> read(String key) => _storage.read(key: key);
+  Future<void> write(String key, String value) =>
+      _storage.write(key: key, value: value);
+  Future<void> remove(String key) => _storage.delete(key: key);
+
   Future<bool> readFlag(String key) async =>
       (await _storage.read(key: key)) == 'true';
   Future<void> writeFlag(String key, bool value) =>

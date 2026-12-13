@@ -17,6 +17,7 @@ import '../../../core/theme/app_text.dart';
 import '../../calendar/store/calendar_store.dart';
 import '../../calendar/view/calendar_connection.dart';
 import '../../chat/store/chat_store.dart';
+import '../../outlook/view/outlook_connection.dart';
 import '../data/memory_models.dart';
 import '../store/memory_store.dart';
 
@@ -185,6 +186,8 @@ class _MemoriesPageState extends State<MemoriesPage> {
               Text('CONNECTED APPS', style: AppText.eyebrow),
               const SizedBox(height: 10),
               const CalendarConnection(),
+              const SizedBox(height: 14),
+              const OutlookConnection(),
             ],
           ),
         ),

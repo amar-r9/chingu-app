@@ -13,6 +13,10 @@ import '../../calendar/store/calendar_store.dart';
 import '../../memories/data/memory_api.dart';
 import '../../memories/data/memory_models.dart';
 import '../../onboarding/store/onboarding_store.dart';
+import '../../outlook/store/outlook_store.dart';
+import '../../reminders/data/reminder_api.dart';
+import '../../reminders/data/reminder_models.dart';
+import '../../reminders/data/reminder_scheduler.dart';
 import '../data/chat_api.dart';
 import '../data/chat_models.dart';
 
@@ -33,6 +37,9 @@ abstract class ChatStoreBase with Store {
     required this.onboarding,
     required this.calendar,
     required this.calendarApi,
+    required this.reminderApi,
+    required this.reminders,
+    required this.outlook,
   });
 
   final ChatApi api;
@@ -40,6 +47,9 @@ abstract class ChatStoreBase with Store {
   final OnboardingStore onboarding;
   final CalendarStore calendar;
   final CalendarApi calendarApi;
+  final ReminderApi reminderApi;
+  final ReminderScheduler reminders;
+  final OutlookStore outlook;
   final _uuid = const Uuid();
 
   @observable
@@ -106,6 +116,12 @@ abstract class ChatStoreBase with Store {
   ObservableMap<String, CalendarEvent> added =
       ObservableMap<String, CalendarEvent>();
 
+  /// Reminder cards by reminder id: pending until Set reminder, saved once
+  /// set, dismissed once declined or cancelled.
+  @observable
+  ObservableMap<String, ProposalState> reminderStates =
+      ObservableMap<String, ProposalState>();
+
   /// True when the last failure was 409 MEMORY_FULL.
   @observable
   bool memoryFull = false;
@@ -168,6 +184,7 @@ abstract class ChatStoreBase with Store {
       }
       runInAction(() => initialized = true);
       unawaited(loadSuggestions());
+      unawaited(_rescheduleReminders());
     } on ApiException catch (e) {
       runInAction(() => loadError = e.message);
     } finally {
@@ -257,6 +274,7 @@ abstract class ChatStoreBase with Store {
         content: temp.content,
         timezone: tz,
         calendarToken: await calendar.token(),
+        outlookToken: await outlook.token(),
         sessionInterests: onboarding.sessionInterests,
       )) {
         switch (e.name) {
@@ -405,6 +423,14 @@ abstract class ChatStoreBase with Store {
   void _syncProposals(List<ChatMessage> list) {
     for (final m in list) {
       for (final c in m.cards) {
+        if (c.isReminder) {
+          reminderStates.putIfAbsent(
+            c.reminder!.id,
+            () =>
+                c.reminder!.isSet ? ProposalState.saved : ProposalState.pending,
+          );
+          continue;
+        }
         if (c.isCalendarProposal) {
           eventProposals.putIfAbsent(c.event!.id, () => ProposalState.pending);
           continue;
@@ -495,21 +521,25 @@ abstract class ChatStoreBase with Store {
     if (eventProposals[proposal.id] != ProposalState.pending) return;
     runInAction(() => eventProposals[proposal.id] = ProposalState.saving);
     try {
-      var token = await calendar.token();
-      if (token == null && !calendar.connected && await calendar.connect()) {
+      final ms = proposal.isOutlook;
+      var token = ms ? await outlook.token() : await calendar.token();
+      final connected = ms ? outlook.connected : calendar.connected;
+      if (token == null &&
+          !connected &&
+          await (ms ? outlook.connect() : calendar.connect())) {
         runInAction(() => character = ChinguAnimation.permissionConnected);
-        token = await calendar.token();
+        token = ms ? await outlook.token() : await calendar.token();
       }
       if (token == null) {
         runInAction(() {
           eventProposals[proposal.id] = ProposalState.pending;
           notice =
-              calendar.error ??
-              'Connect your Google Calendar first, then tap Add again.';
+              (ms ? outlook.error : calendar.error) ??
+              'Connect your ${ms ? 'Outlook calendar' : 'Google Calendar'} first, then tap Add again.';
         });
         return;
       }
-      final event = await calendarApi.confirm(proposal.id, token);
+      final event = await calendarApi.confirm(proposal.id, token, outlook: ms);
       runInAction(() {
         added[proposal.id] = event;
         eventProposals[proposal.id] = ProposalState.saved;
@@ -527,6 +557,72 @@ abstract class ChatStoreBase with Store {
         }
       });
     }
+  }
+
+  /// Set reminders live on the phone; schedule them again in case this is a
+  /// new install. Quiet on failure.
+  Future<void> _rescheduleReminders() async {
+    try {
+      for (final r in await reminderApi.upcoming()) {
+        await reminders.schedule(r);
+      }
+    } catch (e) {
+      debugPrint('[Chingu] reminders not rescheduled: $e');
+    }
+  }
+
+  /// "Set reminder": asks for notifications first, then records the yes and
+  /// schedules it on this phone.
+  Future<void> setReminder(Reminder r) async {
+    if (reminderStates[r.id] != ProposalState.pending) return;
+    runInAction(() => reminderStates[r.id] = ProposalState.saving);
+    if (!await reminders.allow()) {
+      runInAction(() {
+        reminderStates[r.id] = ProposalState.pending;
+        notice =
+            'Turn on notifications for Chingu in your phone’s settings, then tap Set reminder again.';
+      });
+      return;
+    }
+    try {
+      final set = await reminderApi.confirm(r.id);
+      await reminders.schedule(set);
+      runInAction(() => reminderStates[r.id] = ProposalState.saved);
+    } on ApiException catch (e) {
+      runInAction(() {
+        switch (e.status) {
+          case 410:
+            reminderStates[r.id] = ProposalState.expired;
+          case 404:
+            reminderStates[r.id] = ProposalState.dismissed;
+          default:
+            reminderStates[r.id] = ProposalState.pending;
+            notice = e.message;
+        }
+      });
+    }
+  }
+
+  /// "Not now" on a proposal, or Cancel on a set reminder.
+  Future<void> dropReminder(Reminder r) async {
+    final before = reminderStates[r.id];
+    if (before != ProposalState.pending && before != ProposalState.saved) {
+      return;
+    }
+    runInAction(() => reminderStates[r.id] = ProposalState.saving);
+    try {
+      await reminderApi.remove(r.id);
+    } on ApiException catch (e) {
+      if (e.status != 404 && e.status != 410) {
+        runInAction(() {
+          reminderStates[r.id] = before!;
+          notice = e.message;
+        });
+        return;
+      }
+    }
+    await reminders.cancel(r.id);
+    runInAction(() => reminderStates[r.id] = ProposalState.dismissed);
   }
 
   /// "Not now" on a proposal: nothing is added.
@@ -563,20 +659,21 @@ abstract class ChatStoreBase with Store {
     }
   }
 
-  /// Undo on a calendar card: the event leaves Google Calendar.
+  /// Undo on a calendar card: the event leaves the calendar again.
   Future<void> undoEvent(CalendarEvent event) async {
     if (removing.contains(event.id)) return;
     runInAction(() => removing.add(event.id));
     try {
-      final token = await calendar.token();
+      final ms = event.isOutlook;
+      final token = ms ? await outlook.token() : await calendar.token();
       if (token == null) {
         runInAction(
           () => notice =
-              'Your calendar isn’t connected, so I can’t remove it from here. You can delete it in Google Calendar.',
+              'Your calendar isn’t connected, so I can’t remove it from here. You can delete it in ${ms ? 'Outlook' : 'Google Calendar'}.',
         );
         return;
       }
-      final updated = await calendarApi.undo(event.id, token);
+      final updated = await calendarApi.undo(event.id, token, outlook: ms);
       runInAction(() => events[event.id] = updated);
     } on ApiException catch (e) {
       runInAction(() => notice = e.message);
@@ -605,6 +702,7 @@ abstract class ChatStoreBase with Store {
     proposals.clear();
     eventProposals.clear();
     added.clear();
+    reminderStates.clear();
     notice = null;
     _rest = suggestions.isEmpty
         ? ChinguAnimation.idleBlink
@@ -622,6 +720,7 @@ abstract class ChatStoreBase with Store {
     proposals.clear();
     eventProposals.clear();
     added.clear();
+    reminderStates.clear();
     memoryFull = false;
     forgotten.clear();
     events.clear();

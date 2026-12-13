@@ -18,6 +18,7 @@ class FakeBackend {
   final suggestions = <Map<String, dynamic>>[];
   int refreshCalls = 0;
   bool memoryPaused = false;
+  String? city;
   bool expireAccessOnce = false;
 
   Map<String, dynamic> _ok(Object? data) => {
@@ -182,6 +183,28 @@ class FakeBackend {
         m == 'DELETE') {
       return http.Response('', 204);
     }
+    if (path == '/chingu/me/place') {
+      if (m == 'PUT') {
+        final c = (jsonDecode(req.body) as Map)['city'] as String?;
+        city = (c == null || c.trim().isEmpty) ? null : c.trim();
+      }
+      return _json(_ok({'city': city}));
+    }
+    final rem = RegExp(
+      r'^/chingu/reminders/([^/]+)(/confirm)?$',
+    ).firstMatch(path);
+    if (rem != null) {
+      if (rem.group(2) != null) {
+        final r =
+            replyCards.firstWhere(
+                  (c) => (c['reminder'] as Map?)?['id'] == rem.group(1),
+                )['reminder']
+                as Map;
+        return _json(_ok({...r, 'status': 'SET'}));
+      }
+      return http.Response('', 204);
+    }
+    if (path == '/chingu/reminders') return _json(_ok(<Object>[]));
     if (path == '/chingu/me/memory-settings') {
       if (m == 'PUT') {
         memoryPaused = (jsonDecode(req.body) as Map)['paused'] == true;
@@ -266,6 +289,17 @@ const dinnerProposal = {
     'end': '2026-12-19T21:00',
     'timeZone': 'Asia/Kolkata',
     'location': 'Aminia, Kolkata',
+    'status': 'PENDING',
+  },
+};
+
+const walkReminder = {
+  'type': 'reminder_proposal',
+  'reminder': {
+    'id': 'r1',
+    'text': 'Evening walk by the lake',
+    'at': '2099-12-18T18:00',
+    'timeZone': 'Asia/Kolkata',
     'status': 'PENDING',
   },
 };

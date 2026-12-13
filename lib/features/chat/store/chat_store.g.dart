@@ -273,6 +273,24 @@ mixin _$ChatStore on ChatStoreBase, Store {
     });
   }
 
+  late final _$reminderStatesAtom = Atom(
+    name: 'ChatStoreBase.reminderStates',
+    context: context,
+  );
+
+  @override
+  ObservableMap<String, ProposalState> get reminderStates {
+    _$reminderStatesAtom.reportRead();
+    return super.reminderStates;
+  }
+
+  @override
+  set reminderStates(ObservableMap<String, ProposalState> value) {
+    _$reminderStatesAtom.reportWrite(value, super.reminderStates, () {
+      super.reminderStates = value;
+    });
+  }
+
   late final _$memoryFullAtom = Atom(
     name: 'ChatStoreBase.memoryFull',
     context: context,
@@ -469,6 +487,7 @@ suggestions: ${suggestions},
 proposals: ${proposals},
 eventProposals: ${eventProposals},
 added: ${added},
+reminderStates: ${reminderStates},
 memoryFull: ${memoryFull},
 forgotten: ${forgotten},
 events: ${events},

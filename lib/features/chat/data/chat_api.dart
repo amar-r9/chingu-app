@@ -42,6 +42,7 @@ class ChatApi {
     required String content,
     String? timezone,
     String? calendarToken,
+    String? outlookToken,
     List<String> sessionInterests = const [],
   }) => _client.postStream(
     '/chingu/conversations/$conversationId/messages/stream',
@@ -49,6 +50,7 @@ class ChatApi {
       'content': content,
       'timezone': ?timezone,
       'calendarToken': ?calendarToken,
+      'outlookToken': ?outlookToken,
       if (sessionInterests.isNotEmpty)
         'sessionInterests': sessionInterests.take(12).toList(),
     },

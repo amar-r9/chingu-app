@@ -5,6 +5,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text.dart';
 import '../../calendar/data/calendar_models.dart';
 import '../../memories/data/memory_models.dart';
+import '../../reminders/data/reminder_models.dart';
 import '../store/chat_store.dart';
 
 /// Screen 08's consent step as a card: nothing is remembered until the user
@@ -211,6 +212,120 @@ class CalendarProposalCard extends StatelessWidget {
   }
 
   Widget _line(IconData icon, String text) => SizedBox(
+    height: 32,
+    child: Row(
+      children: [
+        Icon(icon, size: 18, color: AppColors.crimson),
+        const SizedBox(width: 8),
+        Expanded(child: Text(text, style: AppText.cardDescription)),
+      ],
+    ),
+  );
+}
+
+/// "Remind you?": nothing is scheduled until the user taps Set reminder. A set
+/// reminder can be cancelled.
+class ReminderCard extends StatelessWidget {
+  const ReminderCard({
+    super.key,
+    required this.reminder,
+    required this.state,
+    required this.onSet,
+    required this.onDrop,
+  });
+
+  final Reminder reminder;
+  final ProposalState state;
+  final VoidCallback onSet;
+  final VoidCallback onDrop;
+
+  @override
+  Widget build(BuildContext context) {
+    return ChinguCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            state == ProposalState.saved ? 'REMINDER SET' : 'REMIND YOU?',
+            style: AppText.eyebrow,
+          ),
+          const SizedBox(height: 8),
+          Text(reminder.text, style: AppText.cardTitle),
+          const SizedBox(height: 4),
+          Text(
+            reminder.when,
+            style: AppText.cardDescription.copyWith(fontSize: 14),
+          ),
+          const SizedBox(height: 12),
+          switch (state) {
+            ProposalState.pending => Row(
+              children: [
+                Expanded(
+                  child: ChoicePill(
+                    label: 'Set reminder',
+                    primary: true,
+                    onTap: onSet,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: ChoicePill(label: 'Not now', onTap: onDrop),
+                ),
+              ],
+            ),
+            ProposalState.saving => const SizedBox(
+              height: 44,
+              child: Center(
+                child: SizedBox.square(
+                  dimension: 20,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: AppColors.crimson,
+                  ),
+                ),
+              ),
+            ),
+            ProposalState.saved => Row(
+              children: [
+                const Icon(
+                  Icons.notifications_active_outlined,
+                  size: 18,
+                  color: AppColors.crimson,
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'I’ll remind you on this phone.',
+                    style: AppText.cardDescription,
+                  ),
+                ),
+                TextButton(
+                  onPressed: onDrop,
+                  child: Text(
+                    'Cancel',
+                    style: AppText.button.copyWith(
+                      fontSize: 14,
+                      color: AppColors.crimson,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            ProposalState.dismissed => _note(
+              Icons.notifications_off_outlined,
+              'No reminder.',
+            ),
+            ProposalState.expired => _note(
+              Icons.schedule_rounded,
+              'This time has passed.',
+            ),
+          },
+        ],
+      ),
+    );
+  }
+
+  Widget _note(IconData icon, String text) => SizedBox(
     height: 32,
     child: Row(
       children: [

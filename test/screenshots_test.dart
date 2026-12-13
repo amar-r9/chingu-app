@@ -129,6 +129,21 @@ void main() {
     await _shot(t, '05d-playlist');
   }, skip: _skip);
 
+  testWidgets('05e reminder', (t) async {
+    final b = FakeBackend()
+      ..replyText = 'An evening walk by the lake sounds lovely. Want a nudge?'
+      ..replyCards = [walkReminder];
+    await pumpApp(t, b, route: AppRoutes.chat);
+    await t.enterText(
+      find.byType(TextField),
+      'Remind me to go for a walk Friday',
+    );
+    await settle(t, 300);
+    await t.tap(find.bySemanticsLabel('Send message'));
+    await settle(t, 6000);
+    await _shot(t, '05e-reminder');
+  }, skip: _skip);
+
   for (final p in previewScreens) {
     testWidgets('${p.id} preview', (t) async {
       await pumpApp(t, FakeBackend(), route: AppRoutes.previewScreen(p.id));

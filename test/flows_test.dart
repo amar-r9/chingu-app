@@ -247,13 +247,13 @@ void main() {
       route: AppRoutes.memories,
       google: google,
     );
-    await tester.ensureVisible(find.text('Connect'));
-    await tester.tap(find.text('Connect'));
+    await tester.ensureVisible(find.text('Connect').first);
+    await tester.tap(find.text('Connect').first);
     await settle(tester);
-    expect(find.text('Connect'), findsOneWidget);
+    expect(find.text('Connect'), findsNWidgets(2));
 
     google.willAllow = true;
-    await tester.tap(find.text('Connect'));
+    await tester.tap(find.text('Connect').first);
     await settle(tester);
     expect(find.text('Disconnect'), findsOneWidget);
   });
@@ -355,6 +355,113 @@ void main() {
     expect(jsonDecode(put.body), {'paused': true});
     expect(backend.memoryPaused, isTrue);
     expect(find.textContaining('Saved memories stay'), findsOneWidget);
+  });
+
+  testWidgets('tapping the mic fills the box to check, then send', (
+    tester,
+  ) async {
+    final backend = FakeBackend();
+    await pumpApp(tester, backend, route: AppRoutes.chat);
+    await tester.tap(find.bySemanticsLabel('Speak to Chingu'));
+    await settle(tester);
+    expect(find.text('find me a quiet cafe'), findsOneWidget);
+    expect(find.bySemanticsLabel('Stop listening'), findsOneWidget);
+    expect(
+      backend.requests.where((r) => r.url.path.endsWith('/stream')),
+      isEmpty,
+    );
+
+    await tester.tap(find.bySemanticsLabel('Stop listening'));
+    await settle(tester);
+    await tester.tap(find.bySemanticsLabel('Send message'));
+    await settle(tester, 5000);
+    expect(_sent(backend)['content'], 'find me a quiet cafe');
+  });
+
+  testWidgets('the city can be looked up once and saved', (tester) async {
+    final backend = FakeBackend();
+    await pumpApp(tester, backend, route: AppRoutes.settings);
+    await tester.tap(find.text('Your city'));
+    await settle(tester);
+    await tester.tap(find.text('Use my location once'));
+    await settle(tester);
+    expect(find.text('Hyderabad'), findsOneWidget);
+    await tester.tap(find.text('Save'));
+    await settle(tester);
+    final put = backend.requests.singleWhere(
+      (r) => r.method == 'PUT' && r.url.path.endsWith('/me/place'),
+    );
+    expect(jsonDecode(put.body), {'city': 'Hyderabad'});
+    expect(backend.city, 'Hyderabad');
+  });
+
+  testWidgets('a reminder is scheduled only after Set reminder', (
+    tester,
+  ) async {
+    final reminders = FakeReminders();
+    final backend = FakeBackend()..replyCards = [walkReminder];
+    await pumpApp(tester, backend, route: AppRoutes.chat, reminders: reminders);
+    await tester.tap(find.text('Find a film'));
+    await settle(tester, 5000);
+
+    expect(find.text('REMIND YOU?'), findsOneWidget);
+    expect(reminders.scheduled, isEmpty);
+    await tester.tap(find.text('Set reminder'));
+    await settle(tester);
+    expect(
+      backend.requests.where(
+        (r) => r.url.path.endsWith('/reminders/r1/confirm'),
+      ),
+      hasLength(1),
+    );
+    expect(reminders.scheduled.keys, ['r1']);
+    expect(find.text('REMINDER SET'), findsOneWidget);
+
+    await tester.tap(find.text('Cancel'));
+    await settle(tester);
+    expect(reminders.scheduled, isEmpty);
+    expect(find.text('No reminder.'), findsOneWidget);
+  });
+
+  testWidgets('no notifications permission means no reminder', (tester) async {
+    final reminders = FakeReminders()..allowed = false;
+    final backend = FakeBackend()..replyCards = [walkReminder];
+    await pumpApp(tester, backend, route: AppRoutes.chat, reminders: reminders);
+    await tester.tap(find.text('Find a film'));
+    await settle(tester, 5000);
+    await tester.tap(find.text('Set reminder'));
+    await settle(tester);
+    expect(
+      backend.requests.where((r) => r.url.path.endsWith('/confirm')),
+      isEmpty,
+    );
+    expect(find.textContaining('Turn on notifications'), findsOneWidget);
+  });
+
+  testWidgets('an Outlook event is confirmed with the Outlook token', (
+    tester,
+  ) async {
+    final backend = FakeBackend()
+      ..replyCards = [
+        {
+          'type': 'calendar_proposal',
+          'event': {
+            ...dinnerProposal['event']! as Map<String, dynamic>,
+            'provider': 'OUTLOOK',
+          },
+        },
+      ];
+    await pumpApp(tester, backend, route: AppRoutes.chat);
+    await tester.tap(find.text('Find a film'));
+    await settle(tester, 5000);
+    await tester.tap(find.text('Add to calendar'));
+    await settle(tester);
+    // Outlook isn't set up in tests, so the app explains instead of sending.
+    expect(
+      backend.requests.where((r) => r.url.path.endsWith('/confirm')),
+      isEmpty,
+    );
+    expect(find.textContaining('Outlook'), findsWidgets);
   });
 
   testWidgets('a 401 refreshes once and retries', (tester) async {

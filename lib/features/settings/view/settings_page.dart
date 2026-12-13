@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_mobx/flutter_mobx.dart';
 import 'package:go_router/go_router.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../../config/environment.dart';
 import '../../../core/di/di.dart';
@@ -13,6 +14,8 @@ import '../../auth/store/auth_store.dart';
 import '../../calendar/view/calendar_connection.dart';
 import '../../chat/store/chat_store.dart';
 import '../../memories/store/memory_store.dart';
+import '../../outlook/view/outlook_connection.dart';
+import '../../place/view/place_tile.dart';
 
 /// Memory and access settings, account, and (in dev) the screen preview.
 class SettingsPage extends StatelessWidget {
@@ -123,6 +126,7 @@ class SettingsPage extends StatelessWidget {
             onTap: () => context.push(AppRoutes.memories),
           ),
           const _PauseMemoryTile(),
+          const PlaceTile(),
           tile(
             'Forget everything',
             icon: Icons.auto_delete_outlined,
@@ -167,6 +171,10 @@ class SettingsPage extends StatelessWidget {
             padding: EdgeInsets.fromLTRB(20, 4, 8, 4),
             child: CalendarConnection(),
           ),
+          const Padding(
+            padding: EdgeInsets.fromLTRB(20, 12, 8, 4),
+            child: OutlookConnection(),
+          ),
           if (config.showPrototypeTour) ...[
             section('Coming soon'),
             tile(
@@ -206,6 +214,16 @@ class SettingsPage extends StatelessWidget {
               }
             },
           ),
+          section('Help and legal'),
+          for (final (title, slug, icon) in _pages)
+            tile(
+              title,
+              icon: icon,
+              onTap: () => launchUrl(
+                Uri.parse('https://chinguai.com/pages/$slug'),
+                mode: LaunchMode.externalApplication,
+              ),
+            ),
           section('About'),
           _HealthTile(env: config.name, baseUrl: config.baseUrl),
           const SizedBox(height: 32),
@@ -214,6 +232,17 @@ class SettingsPage extends StatelessWidget {
     );
   }
 }
+
+/// The site's help and legal pages (chinguai.com footer).
+const _pages = [
+  ('How Chingu works', 'how-chingu-works', Icons.help_outline_rounded),
+  ('FAQ', 'faq', Icons.quiz_outlined),
+  ('AI, trust and safety', 'trust-safety', Icons.verified_user_outlined),
+  ('Contact and support', 'contact-support', Icons.support_agent_rounded),
+  ('Accessibility', 'accessibility', Icons.accessibility_new_rounded),
+  ('Privacy policy', 'privacy', Icons.privacy_tip_outlined),
+  ('Terms of service', 'terms', Icons.description_outlined),
+];
 
 class _HealthTile extends StatefulWidget {
   const _HealthTile({required this.env, required this.baseUrl});

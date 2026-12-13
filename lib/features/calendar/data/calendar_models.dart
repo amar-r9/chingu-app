@@ -12,6 +12,7 @@ class CalendarEvent {
     this.link,
     this.removed = false,
     this.status,
+    this.provider,
   });
 
   final String id;
@@ -26,6 +27,11 @@ class CalendarEvent {
 
   /// Only on a proposal: PENDING until confirmed.
   final String? status;
+
+  /// GOOGLE or OUTLOOK (null means Google, from before Outlook).
+  final String? provider;
+
+  bool get isOutlook => provider == 'OUTLOOK';
 
   bool get allDay => start.length == 10;
 
@@ -56,5 +62,6 @@ class CalendarEvent {
     link: j['link'] as String?,
     removed: j['removed'] == true,
     status: j['status'] as String?,
+    provider: j['provider'] as String?,
   );
 }
