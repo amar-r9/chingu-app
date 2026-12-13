@@ -118,6 +118,8 @@ class SuggestionCard extends StatelessWidget {
     'SHOW': ('Show', Icons.live_tv_outlined),
     'SPORT': ('Match', Icons.sports_outlined),
     'EVENT': ('Event', Icons.confirmation_number_outlined),
+    'BOOK': ('Next read', Icons.menu_book_outlined),
+    'PLAYLIST': ('Playlist', Icons.queue_music_rounded),
   };
 
   String get _when {
@@ -147,7 +149,10 @@ class SuggestionCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('$label · $_when'.toUpperCase(), style: AppText.eyebrow),
+                Text(
+                  (_when.isEmpty ? label : '$label · $_when').toUpperCase(),
+                  style: AppText.eyebrow,
+                ),
                 const SizedBox(height: 6),
                 Text(item.title, style: AppText.cardTitle),
                 const SizedBox(height: 4),

@@ -222,6 +222,93 @@ mixin _$ChatStore on ChatStoreBase, Store {
     });
   }
 
+  late final _$proposalsAtom = Atom(
+    name: 'ChatStoreBase.proposals',
+    context: context,
+  );
+
+  @override
+  ObservableMap<String, ProposalState> get proposals {
+    _$proposalsAtom.reportRead();
+    return super.proposals;
+  }
+
+  @override
+  set proposals(ObservableMap<String, ProposalState> value) {
+    _$proposalsAtom.reportWrite(value, super.proposals, () {
+      super.proposals = value;
+    });
+  }
+
+  late final _$eventProposalsAtom = Atom(
+    name: 'ChatStoreBase.eventProposals',
+    context: context,
+  );
+
+  @override
+  ObservableMap<String, ProposalState> get eventProposals {
+    _$eventProposalsAtom.reportRead();
+    return super.eventProposals;
+  }
+
+  @override
+  set eventProposals(ObservableMap<String, ProposalState> value) {
+    _$eventProposalsAtom.reportWrite(value, super.eventProposals, () {
+      super.eventProposals = value;
+    });
+  }
+
+  late final _$addedAtom = Atom(name: 'ChatStoreBase.added', context: context);
+
+  @override
+  ObservableMap<String, CalendarEvent> get added {
+    _$addedAtom.reportRead();
+    return super.added;
+  }
+
+  @override
+  set added(ObservableMap<String, CalendarEvent> value) {
+    _$addedAtom.reportWrite(value, super.added, () {
+      super.added = value;
+    });
+  }
+
+  late final _$reminderStatesAtom = Atom(
+    name: 'ChatStoreBase.reminderStates',
+    context: context,
+  );
+
+  @override
+  ObservableMap<String, ProposalState> get reminderStates {
+    _$reminderStatesAtom.reportRead();
+    return super.reminderStates;
+  }
+
+  @override
+  set reminderStates(ObservableMap<String, ProposalState> value) {
+    _$reminderStatesAtom.reportWrite(value, super.reminderStates, () {
+      super.reminderStates = value;
+    });
+  }
+
+  late final _$memoryFullAtom = Atom(
+    name: 'ChatStoreBase.memoryFull',
+    context: context,
+  );
+
+  @override
+  bool get memoryFull {
+    _$memoryFullAtom.reportRead();
+    return super.memoryFull;
+  }
+
+  @override
+  set memoryFull(bool value) {
+    _$memoryFullAtom.reportWrite(value, super.memoryFull, () {
+      super.memoryFull = value;
+    });
+  }
+
   late final _$forgottenAtom = Atom(
     name: 'ChatStoreBase.forgotten',
     context: context,
@@ -298,6 +385,18 @@ mixin _$ChatStore on ChatStoreBase, Store {
     name: 'ChatStoreBase',
     context: context,
   );
+
+  @override
+  void _settle(ChinguAnimation rest) {
+    final _$actionInfo = _$ChatStoreBaseActionController.startAction(
+      name: 'ChatStoreBase._settle',
+    );
+    try {
+      return super._settle(rest);
+    } finally {
+      _$ChatStoreBaseActionController.endAction(_$actionInfo);
+    }
+  }
 
   @override
   void _applyDone(ChatMessage temp, Map<String, dynamic> data) {
@@ -385,6 +484,11 @@ streamingCards: ${streamingCards},
 character: ${character},
 activity: ${activity},
 suggestions: ${suggestions},
+proposals: ${proposals},
+eventProposals: ${eventProposals},
+added: ${added},
+reminderStates: ${reminderStates},
+memoryFull: ${memoryFull},
 forgotten: ${forgotten},
 events: ${events},
 removing: ${removing},

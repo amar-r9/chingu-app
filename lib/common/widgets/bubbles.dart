@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_spacing.dart';
@@ -35,7 +36,16 @@ class AssistantBubble extends StatelessWidget {
           TextSpan(
             style: style,
             children: [
-              ...simpleMarkdownSpans(text, style),
+              ...linkSpans(
+                simpleMarkdownSpans(text, style),
+                style.copyWith(
+                  color: AppColors.crimson,
+                  fontWeight: FontWeight.w600,
+                  decoration: TextDecoration.underline,
+                  decorationColor: AppColors.crimson,
+                ),
+                (uri) => launchUrl(uri, mode: LaunchMode.externalApplication),
+              ),
               if (trailingCursor)
                 const TextSpan(
                   text: ' ▍',

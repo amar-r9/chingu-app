@@ -116,7 +116,7 @@ class _ChinguSpriteState extends State<ChinguSprite>
                 painter: _SheetPainter(
                   _sheet!,
                   _frame,
-                  widget.animation.frameCount,
+                  ChinguAnimation.sheetFrames,
                 ),
               ),
       ),

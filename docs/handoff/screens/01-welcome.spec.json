@@ -1,0 +1,83 @@
+{
+  "screenId": "01-welcome",
+  "name": "Welcome chat",
+  "platforms": ["iOS", "Android"],
+  "referenceCanvas": {
+    "width": 393,
+    "height": 852,
+    "unit": "logical points on iOS / dp on Android",
+    "export": "01-welcome.png",
+    "exportPixels": [1179, 2556],
+    "scale": 3,
+    "colorSpace": "sRGB"
+  },
+  "design": {
+    "fontFamily": "Native system UI font (SF Pro on iOS; Roboto/system default on Android)",
+    "spacingBase": 4,
+    "horizontalInset": 20,
+    "colors": {
+      "background": "#FFFFFF",
+      "warmSurface": "#FFFEFD",
+      "assistantBubble": "#F6F2F1",
+      "userBubble": "#F3E2E3",
+      "crimson": "#A83D4A",
+      "primaryText": "#35282A",
+      "secondaryText": "#797171",
+      "border": "#ECE6E4",
+      "ivory": "#FAF7F4"
+    },
+    "type": {
+      "assistantMessage": {"size": 17, "weight": "regular", "lineHeight": 23},
+      "title": {"size": 16, "weight": "semibold", "lineHeight": 20},
+      "secondary": {"size": 12, "weight": "medium", "lineHeight": 16},
+      "quickReply": {"size": 15, "weight": "semibold", "lineHeight": 19},
+      "composer": {"size": 16, "weight": "regular", "lineHeight": 20}
+    }
+  },
+  "layout": {
+    "coordinateOrigin": "top-left of 393x852 reference canvas; positions below are reference values and should be inset from native safe areas",
+    "avatar": {"x": 160.5, "y": 58, "width": 72, "height": 72, "alignment": "center", "animation": "welcome-wave"},
+    "name": {"centerX": 196.5, "centerY": 140, "text": "Chingu", "minGapBelowAvatar": 8},
+    "status": {"centerX": 196.5, "centerY": 164, "text": "Here with you"},
+    "headerDividerY": 188,
+    "todayPill": {"x": 164, "y": 204, "width": 65, "height": 24, "label": "TODAY"},
+    "welcomeBubble": {"x": 20, "y": 240, "width": 353, "height": 128, "radius": 22, "padding": 16},
+    "promptBubble": {"x": 20, "y": 380, "width": 353, "height": 80, "radius": 22, "padding": 16},
+    "quickReplies": {
+      "top": 520,
+      "height": 44,
+      "gap": 8,
+      "labels": ["Movies", "Books", "Food", "Anything"],
+      "layout": "horizontal; wrap to additional rows when content width is insufficient"
+    },
+    "composer": {"x": 20, "y": 764, "width": 353, "height": 52, "radius": 26, "bottomClearance": 36},
+    "composerButtons": {"minimumTapTarget": 44, "attachment": "plus", "emptyInputAction": "voice", "typedInputAction": "send"}
+  },
+  "copy": {
+    "welcome": "Hey, I’m Chingu. Think of me as a friend for the little things—finding a film, planning dinner, or making room for what you enjoy.",
+    "question": "What have you been into lately? We can start wherever you like.",
+    "hint": "Tap an idea, or just say hi.",
+    "quickReplies": ["Movies", "Books", "Food", "Anything"],
+    "placeholder": "Message Chingu"
+  },
+  "behavior": {
+    "welcomeAnimation": "Play the supplied expressive transparent Chingu GIF once on entry, then hold the final frame. The full-screen GIF is a looping review preview only. Respect reduced-motion settings by rendering a static pose.",
+    "quickReplies": "Movies, Books, and Food open screen 02 with the chosen topic preselected. Anything starts an open-ended conversation. No interest becomes a saved long-term memory until the user opts in on screen 03.",
+    "voice": "Voice control starts recording only after an explicit tap; show a recording state and provide cancel/stop controls.",
+    "keyboard": "When the keyboard appears, keep the composer above it and allow the message area to scroll. Do not let the keyboard cover the Chingu header or focused input.",
+    "safeAreas": "Apply native status-bar, display-cutout, gesture-navigation, and home-indicator insets. Keep the composer pinned above the bottom safe area. The message area scrolls on short screens and with larger text settings."
+  },
+  "accessibility": {
+    "minimumTapTarget": 44,
+    "avatarLabel": "Chingu waving hello",
+    "quickReplyGroupLabel": "Choose a conversation starter",
+    "voiceButtonLabel": "Start voice chat",
+    "attachmentButtonLabel": "Add an attachment",
+    "reducedMotion": "Show a static avatar pose; do not remove the status label or any meaning conveyed by animation."
+  },
+  "assets": {
+    "welcomeAnimationSource": "../chingu-neutral-to-wave-expressive-transparent-v2.gif",
+    "welcomeAnimationFormat": "Transparent animated GIF; preserve alpha and source frame timing, or convert to native frame playback.",
+    "note": "Render text and controls natively. The integrated full-screen GIF is for review; use the character-only source asset for app integration."
+  }
+}

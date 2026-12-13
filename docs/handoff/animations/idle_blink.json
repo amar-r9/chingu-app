@@ -1,0 +1,24 @@
+{
+  "name": "Chingu idle blink",
+  "frameCount": 9,
+  "frameWidthPx": 415,
+  "frameHeightPx": 420,
+  "durationsMs": [
+    1100,
+    1100,
+    90,
+    75,
+    90,
+    100,
+    1100,
+    1100,
+    1100
+  ],
+  "totalCycleMs": 5855,
+  "playback": "loop while chat is active; one gentle blink about every 5.9 seconds",
+  "at3xLogicalSizePtDp": [
+    138.33,
+    140.0
+  ],
+  "reviewPreview": "GIF and animated WebP loop continuously for inspection; app playback should follow this manifest."
+}

@@ -28,8 +28,8 @@ class CalendarConnection extends StatelessWidget {
                 Text(
                   store.error ??
                       (store.connected
-                          ? 'Connected. I can see your plans and add events you ask for.'
-                          : 'Let me check when you’re free and add plans for you.'),
+                          ? 'Connected. I see only when you’re busy, and I ask before adding anything.'
+                          : 'I see only when you’re busy, never what. I’ll ask before adding anything.'),
                   style: AppText.cardDescription.copyWith(
                     color: store.error == null ? null : AppColors.crimson,
                   ),

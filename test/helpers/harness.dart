@@ -6,7 +6,11 @@ import 'package:chingu/core/di/di.dart';
 import 'package:chingu/core/routes/app_router.dart';
 import 'package:chingu/core/theme/app_theme.dart';
 import 'package:chingu/features/auth/data/google_auth_service.dart';
+import 'package:chingu/core/voice/voice_input.dart';
 import 'package:chingu/features/auth/store/auth_store.dart';
+import 'package:chingu/features/place/data/place_lookup.dart';
+import 'package:chingu/features/reminders/data/reminder_models.dart';
+import 'package:chingu/features/reminders/data/reminder_scheduler.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -38,6 +42,52 @@ class FakeGoogle extends GoogleAuthService {
   Future<void> signOut() async {}
 }
 
+/// A microphone that "hears" [words].
+class FakeVoice implements VoiceInput {
+  String words = 'find me a quiet cafe';
+  bool available = true;
+  VoidCallback? _done;
+
+  @override
+  Future<bool> start({
+    required void Function(String text) onText,
+    required VoidCallback onDone,
+  }) async {
+    if (!available) return false;
+    _done = onDone;
+    onText(words);
+    return true;
+  }
+
+  @override
+  Future<void> stop() async {
+    _done?.call();
+    _done = null;
+  }
+}
+
+class FakePlace implements PlaceLookup {
+  String? city = 'Hyderabad';
+
+  @override
+  Future<String> cityOnce() async =>
+      city ?? (throw PlaceLookupException(LookupFailure.denied));
+}
+
+class FakeReminders implements ReminderScheduler {
+  bool allowed = true;
+  final scheduled = <String, Reminder>{};
+
+  @override
+  Future<bool> allow() async => allowed;
+
+  @override
+  Future<void> schedule(Reminder r) async => scheduled[r.id] = r;
+
+  @override
+  Future<void> cancel(String id) async => scheduled.remove(id);
+}
+
 bool _fontsLoaded = false;
 
 Future<void> loadFonts() async {
@@ -64,6 +114,9 @@ Future<void> pumpApp(
   bool signedIn = true,
   bool onboarded = true,
   FakeGoogle? google,
+  FakeVoice? voice,
+  FakePlace? place,
+  FakeReminders? reminders,
 }) async {
   await loadFonts();
   tester.view.physicalSize = const Size(393 * 3, 852 * 3);
@@ -82,7 +135,13 @@ Future<void> pumpApp(
   });
   Environment.setEnvironment(environment: EnvironmentType.dev);
   await getIt.reset();
-  await initDI(httpClient: backend.client, google: google ?? FakeGoogle());
+  await initDI(
+    httpClient: backend.client,
+    google: google ?? FakeGoogle(),
+    voice: voice ?? FakeVoice(),
+    placeLookup: place ?? FakePlace(),
+    reminders: reminders ?? FakeReminders(),
+  );
   await getIt<AuthStore>().restoreSession();
 
   final router = createRouter(initialLocation: route);

@@ -1,18 +1,24 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_mobx/flutter_mobx.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../common/widgets/bubbles.dart';
 import '../../../common/widgets/buttons.dart';
 import '../../../common/widgets/chat_scaffold.dart';
 import '../../../core/di/di.dart';
+import '../../../core/routes/app_routes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text.dart';
 import '../../auth/store/auth_store.dart';
 import '../../calendar/store/calendar_store.dart';
+import '../../outlook/store/outlook_store.dart';
 import '../data/chat_models.dart';
 import '../store/chat_store.dart';
 import 'action_cards.dart';
 import 'chat_menu.dart';
+import 'memory_proposal_card.dart';
+import '../../picks/view/movie_options.dart';
+import '../../picks/view/recipe_card.dart';
 import 'typing_bubble.dart';
 
 /// Screen 05 (chat home) and the live conversation with Chingu.
@@ -71,7 +77,10 @@ class _ChatPageState extends State<ChatPage> {
   void initState() {
     super.initState();
     final user = getIt<AuthStore>().user;
-    if (user != null) getIt<CalendarStore>().load(user.id);
+    if (user != null) {
+      getIt<CalendarStore>().load(user.id);
+      getIt<OutlookStore>().load(user.id);
+    }
     store.init();
   }
 
@@ -198,7 +207,51 @@ class _ChatPageState extends State<ChatPage> {
 
   List<Widget> _cards(List<ChatCard> cards) => [
     for (final c in cards)
-      if (c.isRemembered) ...[
+      if (c.isMemoryProposal) ...[
+        gap12,
+        MemoryProposalCard(
+          memory: c.memory!,
+          state: store.proposals[c.memory!.id] ?? ProposalState.pending,
+          onYes: () => store.approve(c.memory!),
+          onNo: () => store.decline(c.memory!),
+        ),
+      ] else if (c.isMovieOptions) ...[
+        gap12,
+        MovieOptions(
+          movies: c.movies,
+          onPick: (m) => store.send('Let’s go with ${m.title}.'),
+        ),
+      ] else if (c.isRecipe) ...[
+        gap12,
+        RecipeCard(
+          key: ValueKey('recipe-${c.recipe!.id}'),
+          recipe: c.recipe!,
+          onAnother: () => store.send('Another dinner idea, please.'),
+        ),
+      ] else if (c.isReminder) ...[
+        gap12,
+        ReminderCard(
+          reminder: c.reminder!,
+          state: store.reminderStates[c.reminder!.id] ?? ProposalState.pending,
+          onSet: () => store.setReminder(c.reminder!),
+          onDrop: () => store.dropReminder(c.reminder!),
+        ),
+      ] else if (c.isCalendarProposal) ...[
+        gap12,
+        if (store.added[c.event!.id] case final ev?)
+          CalendarEventCard(
+            event: store.events[ev.id] ?? ev,
+            busy: store.removing.contains(ev.id),
+            onUndo: () => store.undoEvent(ev),
+          )
+        else
+          CalendarProposalCard(
+            event: c.event!,
+            state: store.eventProposals[c.event!.id] ?? ProposalState.pending,
+            onAdd: () => store.confirmEvent(c.event!),
+            onNo: () => store.declineEvent(c.event!),
+          ),
+      ] else if (c.isRemembered) ...[
         gap8,
         RememberedCard(
           memory: c.memory!,
@@ -249,6 +302,17 @@ class _ChatPageState extends State<ChatPage> {
               ),
             ],
           ),
+          if (store.memoryFull)
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton(
+                onPressed: () => context.push(AppRoutes.memories),
+                child: Text(
+                  'Open memories',
+                  style: AppText.button.copyWith(color: AppColors.crimson),
+                ),
+              ),
+            ),
         ],
       ),
     );

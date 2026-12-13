@@ -1,0 +1,24 @@
+{
+  "name": "Chingu reviews onboarding summary",
+  "frameCount": 9,
+  "frameWidthPx": 418,
+  "frameHeightPx": 418,
+  "durationsMs": [
+    140,
+    120,
+    120,
+    140,
+    260,
+    140,
+    120,
+    120,
+    180
+  ],
+  "totalDurationMs": 1340,
+  "logicalSizeAt3xDp": [
+    139.33,
+    139.33
+  ],
+  "playback": "play once while summary is presented; do not loop",
+  "reviewPreview": "GIF and animated WebP loop continuously for inspection; app playback should follow this manifest."
+}

@@ -13,13 +13,21 @@ import '../../calendar/store/calendar_store.dart';
 import '../../memories/data/memory_api.dart';
 import '../../memories/data/memory_models.dart';
 import '../../onboarding/store/onboarding_store.dart';
+import '../../outlook/store/outlook_store.dart';
+import '../../reminders/data/reminder_api.dart';
+import '../../reminders/data/reminder_models.dart';
+import '../../reminders/data/reminder_scheduler.dart';
 import '../data/chat_api.dart';
 import '../data/chat_models.dart';
 
 part 'chat_store.g.dart';
 
-/// Screen 05 (chat home) and the live conversation, with what Chingu
-/// remembered or added to the calendar along the way, and an undo for each.
+/// State of a "Remember this?" card in the chat.
+enum ProposalState { pending, saving, saved, dismissed, expired }
+
+/// Screen 05 (chat home) and the live conversation: the memory consent flow
+/// from screen 08 ("Remember this?" with Yes and No), and calendar events with
+/// an undo.
 class ChatStore = ChatStoreBase with _$ChatStore;
 
 abstract class ChatStoreBase with Store {
@@ -29,6 +37,9 @@ abstract class ChatStoreBase with Store {
     required this.onboarding,
     required this.calendar,
     required this.calendarApi,
+    required this.reminderApi,
+    required this.reminders,
+    required this.outlook,
   });
 
   final ChatApi api;
@@ -36,6 +47,9 @@ abstract class ChatStoreBase with Store {
   final OnboardingStore onboarding;
   final CalendarStore calendar;
   final CalendarApi calendarApi;
+  final ReminderApi reminderApi;
+  final ReminderScheduler reminders;
+  final OutlookStore outlook;
   final _uuid = const Uuid();
 
   @observable
@@ -64,9 +78,19 @@ abstract class ChatStoreBase with Store {
   @observable
   ObservableList<ChatCard> streamingCards = ObservableList<ChatCard>();
 
-  /// The header animation. One-shots return to idle via [onAnimationDone].
+  /// The header animation. One-shots return to [_rest] via [onAnimationDone].
   @observable
   ChinguAnimation character = ChinguAnimation.idleBlink;
+
+  /// What the header goes back to after a one-shot: the scene for the idea
+  /// on screen, or idle. Cleared when the user moves on.
+  ChinguAnimation _rest = ChinguAnimation.idleBlink;
+
+  @action
+  void _settle(ChinguAnimation rest) {
+    _rest = rest;
+    if (character.loop) character = rest;
+  }
 
   /// What Chingu is busy with: thinking, searching or calendar.
   @observable
@@ -75,6 +99,32 @@ abstract class ChatStoreBase with Store {
   /// Upcoming things picked for the user. Shown until they send something.
   @observable
   ObservableList<Suggestion> suggestions = ObservableList<Suggestion>();
+
+  /// "Remember this?" cards by memory id. Only Yes saves a memory.
+  @observable
+  ObservableMap<String, ProposalState> proposals =
+      ObservableMap<String, ProposalState>();
+
+  /// "Add to your calendar?" cards by proposal id. Only Add writes to the
+  /// calendar.
+  @observable
+  ObservableMap<String, ProposalState> eventProposals =
+      ObservableMap<String, ProposalState>();
+
+  /// Events added from a proposal, by proposal id.
+  @observable
+  ObservableMap<String, CalendarEvent> added =
+      ObservableMap<String, CalendarEvent>();
+
+  /// Reminder cards by reminder id: pending until Set reminder, saved once
+  /// set, dismissed once declined or cancelled.
+  @observable
+  ObservableMap<String, ProposalState> reminderStates =
+      ObservableMap<String, ProposalState>();
+
+  /// True when the last failure was 409 MEMORY_FULL.
+  @observable
+  bool memoryFull = false;
 
   /// Memories taken back with Undo, by id.
   @observable
@@ -129,10 +179,12 @@ abstract class ChatStoreBase with Store {
         runInAction(() {
           conversationId = id;
           messages = ObservableList.of(list);
+          _syncProposals(list);
         });
       }
       runInAction(() => initialized = true);
       unawaited(loadSuggestions());
+      unawaited(_rescheduleReminders());
     } on ApiException catch (e) {
       runInAction(() => loadError = e.message);
     } finally {
@@ -151,7 +203,12 @@ abstract class ChatStoreBase with Store {
     try {
       final found = await api.suggestions(timezone: await deviceTimezone());
       if (streaming || messages.length != before) return; // moved on
-      runInAction(() => suggestions = ObservableList.of(found));
+      runInAction(() {
+        suggestions = ObservableList.of(found);
+        if (found.isNotEmpty) {
+          _settle(sceneForKind(found.first.kind) ?? ChinguAnimation.idleBlink);
+        }
+      });
     } catch (e) {
       debugPrint('[Chingu] no suggestions: $e');
     }
@@ -182,6 +239,7 @@ abstract class ChatStoreBase with Store {
     );
     runInAction(() {
       notice = null;
+      memoryFull = false;
       suggestions.clear();
       messages.add(temp);
     });
@@ -200,6 +258,7 @@ abstract class ChatStoreBase with Store {
       visibleReply = '';
       activity = 'thinking';
       streamingCards.clear();
+      _rest = ChinguAnimation.idleBlink; // the user moved on
       character = ChinguAnimation.thinking;
     });
     _buffer = '';
@@ -215,6 +274,7 @@ abstract class ChatStoreBase with Store {
         content: temp.content,
         timezone: tz,
         calendarToken: await calendar.token(),
+        outlookToken: await outlook.token(),
         sessionInterests: onboarding.sessionInterests,
       )) {
         switch (e.name) {
@@ -230,7 +290,10 @@ abstract class ChatStoreBase with Store {
           case 'delta':
             _buffer += e.data['text'] as String? ?? '';
             if (character == ChinguAnimation.thinking) {
-              runInAction(() => character = ChinguAnimation.idleBlink);
+              runInAction(
+                () => character =
+                    sceneFor(temp.content) ?? ChinguAnimation.idleBlink,
+              );
             }
             _startTyper();
           case 'card':
@@ -249,6 +312,7 @@ abstract class ChatStoreBase with Store {
       }
       if (!gotDone) await _recoverAfterDrop(temp);
     } on ApiException catch (e) {
+      if (e.code == 'MEMORY_FULL') runInAction(() => memoryFull = true);
       _fail(temp, e.message);
     } catch (e) {
       debugPrint('[Chingu] stream dropped: $e');
@@ -277,7 +341,18 @@ abstract class ChatStoreBase with Store {
     if (reply is Map) {
       final msg = ChatMessage.fromJson(reply.cast<String, dynamic>());
       messages.add(msg);
-      if (msg.cards.any((c) => c.isRemembered)) {
+      _syncProposals([msg]);
+      _rest = msg.cards.any((c) => c.isCalendarProposal)
+          ? ChinguAnimation.planningAMeetup
+          : msg.cards.any((c) => c.isRecipe)
+          ? ChinguAnimation.cookingWithMusic
+          : msg.cards.any((c) => c.isMovieOptions)
+          ? ChinguAnimation.movieNight
+          : sceneFor(temp.content, msg.content) ?? ChinguAnimation.idleBlink;
+      character = _rest;
+      if (msg.cards.any((c) => c.isMemoryProposal)) {
+        character = ChinguAnimation.preferenceAcknowledged;
+      } else if (msg.cards.any((c) => c.isRemembered)) {
         character = ChinguAnimation.memorySaved;
       }
     }
@@ -297,6 +372,7 @@ abstract class ChatStoreBase with Store {
       if (hasIt) {
         runInAction(() {
           messages = ObservableList.of(list);
+          _syncProposals(list);
         });
         return;
       }
@@ -309,6 +385,7 @@ abstract class ChatStoreBase with Store {
     final i = messages.indexWhere((m) => m.id == temp.id);
     if (i >= 0) messages[i] = temp.copyWith(failed: true);
     notice = message;
+    _rest = ChinguAnimation.idleBlink;
     character = ChinguAnimation.idleBlink;
   }
 
@@ -347,6 +424,230 @@ abstract class ChatStoreBase with Store {
     _typedOut = null;
   }
 
+  void _syncProposals(List<ChatMessage> list) {
+    for (final m in list) {
+      for (final c in m.cards) {
+        if (c.isReminder) {
+          reminderStates.putIfAbsent(
+            c.reminder!.id,
+            () =>
+                c.reminder!.isSet ? ProposalState.saved : ProposalState.pending,
+          );
+          continue;
+        }
+        if (c.isCalendarProposal) {
+          eventProposals.putIfAbsent(c.event!.id, () => ProposalState.pending);
+          continue;
+        }
+        if (!c.isMemoryProposal) continue;
+        final mem = c.memory!;
+        final expired =
+            mem.expiresAt != null && mem.expiresAt!.isBefore(DateTime.now());
+        proposals[mem.id] = switch (mem.status) {
+          MemoryStatus.approved => ProposalState.saved,
+          MemoryStatus.pending =>
+            expired ? ProposalState.expired : ProposalState.pending,
+          MemoryStatus.unknown => ProposalState.dismissed,
+        };
+      }
+    }
+  }
+
+  /// "Yes, remember" on a "Remember this?" card. Only this button saves a
+  /// memory from the chat.
+  Future<void> approve(Memory memory) async {
+    if (proposals[memory.id] != ProposalState.pending) return;
+    runInAction(() => proposals[memory.id] = ProposalState.saving);
+    try {
+      await memoryApi.approve(memory.id);
+      runInAction(() {
+        proposals[memory.id] = ProposalState.saved;
+        character = ChinguAnimation.memorySaved;
+        messages.add(
+          ChatMessage(
+            id: 'local-${_uuid.v4()}',
+            role: ChatRole.user,
+            content: 'Yes, remember that.',
+            local: true,
+          ),
+        );
+        messages.add(
+          ChatMessage(
+            id: 'local-${_uuid.v4()}',
+            role: ChatRole.assistant,
+            content:
+                "Got it. I'll remember that for next time. You can edit or forget it anytime.",
+            local: true,
+          ),
+        );
+      });
+    } on ApiException catch (e) {
+      runInAction(() {
+        switch (e.code) {
+          case 'MEMORY_EXPIRED':
+            proposals[memory.id] = ProposalState.expired;
+          case 'RESOURCE_NOT_FOUND':
+            proposals[memory.id] = ProposalState.dismissed;
+          case 'MEMORY_FULL':
+            proposals[memory.id] = ProposalState.pending;
+            memoryFull = true;
+            notice = e.message;
+          default:
+            proposals[memory.id] = ProposalState.pending;
+            notice = e.message;
+        }
+      });
+    }
+  }
+
+  /// "No thanks" on a "Remember this?" card: the question is deleted for good.
+  Future<void> decline(Memory memory) async {
+    if (proposals[memory.id] != ProposalState.pending) return;
+    runInAction(() => proposals[memory.id] = ProposalState.saving);
+    try {
+      await memoryApi.forget(memory.id);
+      runInAction(() => proposals[memory.id] = ProposalState.dismissed);
+    } on ApiException catch (e) {
+      runInAction(() {
+        if (e.status == 404 || e.status == 410) {
+          proposals[memory.id] = ProposalState.dismissed;
+        } else {
+          proposals[memory.id] = ProposalState.pending;
+          notice = e.message;
+        }
+      });
+    }
+  }
+
+  /// "Add to calendar" on a proposal. Asks for calendar access first if it
+  /// isn't connected yet.
+  Future<void> confirmEvent(CalendarEvent proposal) async {
+    if (eventProposals[proposal.id] != ProposalState.pending) return;
+    runInAction(() => eventProposals[proposal.id] = ProposalState.saving);
+    try {
+      final ms = proposal.isOutlook;
+      var token = ms ? await outlook.token() : await calendar.token();
+      final connected = ms ? outlook.connected : calendar.connected;
+      if (token == null &&
+          !connected &&
+          await (ms ? outlook.connect() : calendar.connect())) {
+        runInAction(() => character = ChinguAnimation.permissionConnected);
+        token = ms ? await outlook.token() : await calendar.token();
+      }
+      if (token == null) {
+        runInAction(() {
+          eventProposals[proposal.id] = ProposalState.pending;
+          notice =
+              (ms ? outlook.error : calendar.error) ??
+              'Connect your ${ms ? 'Outlook calendar' : 'Google Calendar'} first, then tap Add again.';
+        });
+        return;
+      }
+      final event = await calendarApi.confirm(proposal.id, token, outlook: ms);
+      runInAction(() {
+        added[proposal.id] = event;
+        eventProposals[proposal.id] = ProposalState.saved;
+      });
+    } on ApiException catch (e) {
+      runInAction(() {
+        switch (e.status) {
+          case 410:
+            eventProposals[proposal.id] = ProposalState.expired;
+          case 404:
+            eventProposals[proposal.id] = ProposalState.dismissed;
+          default:
+            eventProposals[proposal.id] = ProposalState.pending;
+            notice = e.message;
+        }
+      });
+    }
+  }
+
+  /// Set reminders live on the phone; schedule them again in case this is a
+  /// new install. Quiet on failure.
+  Future<void> _rescheduleReminders() async {
+    try {
+      for (final r in await reminderApi.upcoming()) {
+        await reminders.schedule(r);
+      }
+    } catch (e) {
+      debugPrint('[Chingu] reminders not rescheduled: $e');
+    }
+  }
+
+  /// "Set reminder": asks for notifications first, then records the yes and
+  /// schedules it on this phone.
+  Future<void> setReminder(Reminder r) async {
+    if (reminderStates[r.id] != ProposalState.pending) return;
+    runInAction(() => reminderStates[r.id] = ProposalState.saving);
+    if (!await reminders.allow()) {
+      runInAction(() {
+        reminderStates[r.id] = ProposalState.pending;
+        notice =
+            'Turn on notifications for Chingu in your phone’s settings, then tap Set reminder again.';
+      });
+      return;
+    }
+    try {
+      final set = await reminderApi.confirm(r.id);
+      await reminders.schedule(set);
+      runInAction(() => reminderStates[r.id] = ProposalState.saved);
+    } on ApiException catch (e) {
+      runInAction(() {
+        switch (e.status) {
+          case 410:
+            reminderStates[r.id] = ProposalState.expired;
+          case 404:
+            reminderStates[r.id] = ProposalState.dismissed;
+          default:
+            reminderStates[r.id] = ProposalState.pending;
+            notice = e.message;
+        }
+      });
+    }
+  }
+
+  /// "Not now" on a proposal, or Cancel on a set reminder.
+  Future<void> dropReminder(Reminder r) async {
+    final before = reminderStates[r.id];
+    if (before != ProposalState.pending && before != ProposalState.saved) {
+      return;
+    }
+    runInAction(() => reminderStates[r.id] = ProposalState.saving);
+    try {
+      await reminderApi.remove(r.id);
+    } on ApiException catch (e) {
+      if (e.status != 404 && e.status != 410) {
+        runInAction(() {
+          reminderStates[r.id] = before!;
+          notice = e.message;
+        });
+        return;
+      }
+    }
+    await reminders.cancel(r.id);
+    runInAction(() => reminderStates[r.id] = ProposalState.dismissed);
+  }
+
+  /// "Not now" on a proposal: nothing is added.
+  Future<void> declineEvent(CalendarEvent proposal) async {
+    if (eventProposals[proposal.id] != ProposalState.pending) return;
+    runInAction(() => eventProposals[proposal.id] = ProposalState.saving);
+    try {
+      await calendarApi.decline(proposal.id);
+      runInAction(() => eventProposals[proposal.id] = ProposalState.dismissed);
+    } on ApiException catch (e) {
+      runInAction(() {
+        if (e.status == 404 || e.status == 410) {
+          eventProposals[proposal.id] = ProposalState.dismissed;
+        } else {
+          eventProposals[proposal.id] = ProposalState.pending;
+          notice = e.message;
+        }
+      });
+    }
+  }
+
   /// Undo on a "Remembered" card: the memory is deleted for good.
   Future<void> undoMemory(Memory memory) async {
     if (forgotten.contains(memory.id)) return;
@@ -362,20 +663,21 @@ abstract class ChatStoreBase with Store {
     }
   }
 
-  /// Undo on a calendar card: the event leaves Google Calendar.
+  /// Undo on a calendar card: the event leaves the calendar again.
   Future<void> undoEvent(CalendarEvent event) async {
     if (removing.contains(event.id)) return;
     runInAction(() => removing.add(event.id));
     try {
-      final token = await calendar.token();
+      final ms = event.isOutlook;
+      final token = ms ? await outlook.token() : await calendar.token();
       if (token == null) {
         runInAction(
           () => notice =
-              'Your calendar isn’t connected, so I can’t remove it from here. You can delete it in Google Calendar.',
+              'Your calendar isn’t connected, so I can’t remove it from here. You can delete it in ${ms ? 'Outlook' : 'Google Calendar'}.',
         );
         return;
       }
-      final updated = await calendarApi.undo(event.id, token);
+      final updated = await calendarApi.undo(event.id, token, outlook: ms);
       runInAction(() => events[event.id] = updated);
     } on ApiException catch (e) {
       runInAction(() => notice = e.message);
@@ -386,12 +688,13 @@ abstract class ChatStoreBase with Store {
 
   @action
   void onAnimationDone() {
-    if (!character.loop) character = ChinguAnimation.idleBlink;
+    if (!character.loop) character = _rest;
   }
 
   @action
   void clearNotice() {
     notice = null;
+    memoryFull = false;
   }
 
   /// Starts a fresh conversation (the old one stays on the server).
@@ -400,7 +703,15 @@ abstract class ChatStoreBase with Store {
     if (streaming) return;
     conversationId = null;
     messages.clear();
+    proposals.clear();
+    eventProposals.clear();
+    added.clear();
+    reminderStates.clear();
     notice = null;
+    _rest = suggestions.isEmpty
+        ? ChinguAnimation.idleBlink
+        : sceneForKind(suggestions.first.kind) ?? ChinguAnimation.idleBlink;
+    character = _rest;
     if (suggestions.isEmpty) unawaited(loadSuggestions());
   }
 
@@ -410,6 +721,11 @@ abstract class ChatStoreBase with Store {
     conversationId = null;
     messages.clear();
     suggestions.clear();
+    proposals.clear();
+    eventProposals.clear();
+    added.clear();
+    reminderStates.clear();
+    memoryFull = false;
     forgotten.clear();
     events.clear();
     removing.clear();
@@ -419,6 +735,7 @@ abstract class ChatStoreBase with Store {
     streaming = false;
     visibleReply = '';
     notice = null;
+    _rest = ChinguAnimation.idleBlink;
     character = ChinguAnimation.idleBlink;
     _queued = null;
   }

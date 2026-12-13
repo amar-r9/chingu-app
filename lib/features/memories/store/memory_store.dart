@@ -6,7 +6,7 @@ import '../data/memory_models.dart';
 
 part 'memory_store.g.dart';
 
-/// Screen 16: what Chingu remembers.
+/// Screen 16: what the user asked Chingu to keep.
 class MemoryStore = MemoryStoreBase with _$MemoryStore;
 
 abstract class MemoryStoreBase with Store {
@@ -25,6 +25,37 @@ abstract class MemoryStoreBase with Store {
 
   @observable
   String? error;
+
+  /// Memory paused: no "Remember this?" questions and memories aren't used.
+  @observable
+  bool paused = false;
+
+  @observable
+  bool pauseBusy = false;
+
+  /// Best effort: an older server without the setting reads as not paused.
+  @action
+  Future<void> loadSettings() async {
+    try {
+      paused = await api.paused();
+    } on ApiException catch (_) {}
+  }
+
+  @action
+  Future<void> setPaused(bool value) async {
+    if (pauseBusy) return;
+    final before = paused;
+    paused = value;
+    pauseBusy = true;
+    try {
+      paused = await api.setPaused(value);
+    } on ApiException {
+      paused = before;
+      rethrow;
+    } finally {
+      pauseBusy = false;
+    }
+  }
 
   @action
   Future<void> load() async {
@@ -73,5 +104,7 @@ abstract class MemoryStoreBase with Store {
     memories.clear();
     loaded = false;
     error = null;
+    paused = false;
+    pauseBusy = false;
   }
 }

@@ -1,0 +1,139 @@
+{
+  "screenId": "13-dinner-suggestion",
+  "sequence": 13,
+  "platforms": [
+    "iOS",
+    "Android"
+  ],
+  "referenceCanvas": {
+    "width": 393,
+    "height": 852,
+    "unit": "logical pt on iOS / dp on Android",
+    "export": "13-dinner-suggestion.png",
+    "exportPixels": [
+      1179,
+      2556
+    ],
+    "scale": 3,
+    "colorSpace": "sRGB"
+  },
+  "designTokens": {
+    "font": "native system UI",
+    "background": "#FFFFFF",
+    "assistantBubble": "#F6F2F1",
+    "userBubble": "#F3E2E3",
+    "crimson": "#A83D4A",
+    "primaryText": "#35282A",
+    "secondaryText": "#797171",
+    "border": "#ECE6E4",
+    "ivory": "#FAF7F4",
+    "assistantType": "17/23",
+    "userType": "16/22",
+    "titleType": "16/20 semibold",
+    "bodyType": "13/18",
+    "buttonType": "15/19 semibold",
+    "metaType": "12/16",
+    "bubbleRadius": 22,
+    "bubblePadding": 16,
+    "spacingGrid": 4,
+    "horizontalInset": 20
+  },
+  "layout": {
+    "avatarFrame": {
+      "centerX": 196.5,
+      "top": 58,
+      "width": 72,
+      "height": 72
+    },
+    "avatarToNameVisibleGapMin": 8,
+    "nameCenterY": 140,
+    "statusCenterY": 164,
+    "dividerY": 188,
+    "todayPill": {
+      "top": 204,
+      "height": 24
+    },
+    "contentCoordinates": {
+      "userBubble": [
+        64.0,
+        240,
+        309.0,
+        54
+      ],
+      "assistantBubble": [
+        20,
+        306,
+        353,
+        78
+      ],
+      "mealCard": [
+        20,
+        396,
+        373,
+        584
+      ],
+      "buttons": [
+        [
+          20,
+          604,
+          191,
+          656
+        ],
+        [
+          202,
+          604,
+          373,
+          656
+        ]
+      ]
+    },
+    "composer": {
+      "x": 20,
+      "y": 764,
+      "width": 353,
+      "height": 52,
+      "bottomInset": 36,
+      "controlTargets": [
+        44,
+        44
+      ]
+    }
+  },
+  "characterAnimation": {
+    "stillAsset": "../../chingu-neutral-to-wave-expressive-transparent-v2.gif",
+    "frameBox": "72x72 logical units, fixed across states",
+    "activityPlacement": "Only the centered header character and its status label change; message bubbles and composer remain fixed.",
+    "idle": "../../mobile-animation-handoff/character-led/02-idle-blink/ (gentle loop while chat is visible)",
+    "responsePending": "../../mobile-animation-handoff/character-led/03-thinking-composing/ (loop only while response is pending; stop when it arrives)",
+    "memorySaved": "../../mobile-animation-handoff/character-led/07-memory-saved/ (one shot after explicit consent and save success)",
+    "permissionConnected": "../../mobile-animation-handoff/character-led/08-permission-connected/ (one shot after provider confirms connection)",
+    "reducedMotion": "Use the static neutral pose; keep status text and meaning visible."
+  },
+  "copy": {
+    "user": "Thai for dinner, but nothing too spicy.",
+    "assistant": "Basil chicken with rice could fit. Want to make it at home?",
+    "meal": {
+      "name": "Thai basil chicken bowl",
+      "detail": "Mild-spice version · rice and egg",
+      "image": "../chingu-thai-food-v2.png"
+    },
+    "actions": [
+      "Make a grocery list",
+      "Another idea"
+    ]
+  },
+  "behavior": {
+    "personalization": "Use the explicit food/spice preference the user just stated. Treat it as a current-chat preference unless they separately ask to remember it.",
+    "shopping": "Creating a list does not place an order or connect to a food service."
+  },
+  "assets": [
+    "../chingu-thai-food-v2.png"
+  ],
+  "implementation": {
+    "recreateTextAndControlsNatively": true,
+    "statusBarAndSafeArea": "Use native platform insets; the reference canvas does not fix device dimensions.",
+    "responsive": "Scroll content when height is limited, keyboard opens, or text scaling grows. Wrap cards/chips on narrow widths.",
+    "reducedMotion": "Use a static avatar pose when the OS requests reduced motion.",
+    "actionApproval": "Do not place orders, create events, or grant access without explicit user approval."
+  }
+}

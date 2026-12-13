@@ -1,0 +1,26 @@
+{
+  "name": "Chingu_Balcony_Gardening",
+  "status": "draft for review",
+  "story": "Chingu tilts a small watering can over a basil planter, then admires the plant.",
+  "frameCount": 9,
+  "frameWidthPx": 418,
+  "frameHeightPx": 418,
+  "durationsMs": [
+    260,
+    140,
+    140,
+    200,
+    220,
+    180,
+    180,
+    140,
+    260
+  ],
+  "cycleMs": 1720,
+  "logicalSizeAt3xDp": [
+    139.33,
+    139.33
+  ],
+  "playback": "Loop while gardening suggestions are being explored; stop when the user moves on.",
+  "reviewPreview": "GIF and WebP loop for review; runtime behavior follows this manifest"
+}

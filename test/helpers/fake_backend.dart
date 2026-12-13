@@ -17,6 +17,8 @@ class FakeBackend {
   String? lookup;
   final suggestions = <Map<String, dynamic>>[];
   int refreshCalls = 0;
+  bool memoryPaused = false;
+  String? city;
   bool expireAccessOnce = false;
 
   Map<String, dynamic> _ok(Object? data) => {
@@ -144,10 +146,70 @@ class FakeBackend {
       }
       return _json(_ok(null), 201);
     }
+    final approve = RegExp(
+      r'^/chingu/memories/([^/]+)/approve$',
+    ).firstMatch(path);
+    if (approve != null) {
+      final mem = memories.firstWhere((x) => x['id'] == approve.group(1));
+      mem['status'] = 'APPROVED';
+      return _json(_ok(mem));
+    }
     final one = RegExp(r'^/chingu/memories/([^/]+)$').firstMatch(path);
     if (one != null && m == 'DELETE') {
       memories.removeWhere((x) => x['id'] == one.group(1));
       return http.Response('', 204);
+    }
+    final confirm = RegExp(
+      r'^/chingu/calendar/proposals/([^/]+)/confirm$',
+    ).firstMatch(path);
+    if (confirm != null) {
+      final ev =
+          replyCards.firstWhere(
+                (c) => (c['event'] as Map?)?['id'] == confirm.group(1),
+              )['event']
+              as Map;
+      return _json(
+        _ok(
+          {
+            ...ev,
+            'id': 'added-${ev['id']}',
+            'link': 'https://calendar.google.com/event?eid=2',
+            'removed': false,
+          }..remove('status'),
+        ),
+      );
+    }
+    if (RegExp(r'^/chingu/calendar/proposals/[^/]+$').hasMatch(path) &&
+        m == 'DELETE') {
+      return http.Response('', 204);
+    }
+    if (path == '/chingu/me/place') {
+      if (m == 'PUT') {
+        final c = (jsonDecode(req.body) as Map)['city'] as String?;
+        city = (c == null || c.trim().isEmpty) ? null : c.trim();
+      }
+      return _json(_ok({'city': city}));
+    }
+    final rem = RegExp(
+      r'^/chingu/reminders/([^/]+)(/confirm)?$',
+    ).firstMatch(path);
+    if (rem != null) {
+      if (rem.group(2) != null) {
+        final r =
+            replyCards.firstWhere(
+                  (c) => (c['reminder'] as Map?)?['id'] == rem.group(1),
+                )['reminder']
+                as Map;
+        return _json(_ok({...r, 'status': 'SET'}));
+      }
+      return http.Response('', 204);
+    }
+    if (path == '/chingu/reminders') return _json(_ok(<Object>[]));
+    if (path == '/chingu/me/memory-settings') {
+      if (m == 'PUT') {
+        memoryPaused = (jsonDecode(req.body) as Map)['paused'] == true;
+      }
+      return _json(_ok({'paused': memoryPaused}));
     }
     if (path == '/chingu/suggestions') return _json(_ok(suggestions));
     final undo = RegExp(
@@ -208,12 +270,83 @@ const dinner = {
   },
 };
 
-const remembered = {
-  'type': 'memory_saved',
+const askToRemember = {
+  'type': 'memory_proposal',
   'memory': {
-    'id': 'm9',
-    'text': 'likes witty mysteries that aren’t too dark',
+    'id': 'p1',
+    'text': 'Likes witty mysteries that aren’t too dark',
     'category': 'MOVIES',
-    'status': 'APPROVED',
+    'status': 'PENDING',
+  },
+};
+
+const dinnerProposal = {
+  'type': 'calendar_proposal',
+  'event': {
+    'id': 'cp1',
+    'title': 'Dinner with Mom',
+    'start': '2026-12-19T19:00',
+    'end': '2026-12-19T21:00',
+    'timeZone': 'Asia/Kolkata',
+    'location': 'Aminia, Kolkata',
+    'status': 'PENDING',
+  },
+};
+
+const walkReminder = {
+  'type': 'reminder_proposal',
+  'reminder': {
+    'id': 'r1',
+    'text': 'Evening walk by the lake',
+    'at': '2099-12-18T18:00',
+    'timeZone': 'Asia/Kolkata',
+    'status': 'PENDING',
+  },
+};
+
+const movieOptions = {
+  'type': 'movie_options',
+  'movies': [
+    {
+      'id': 'tmdb-1',
+      'title': 'See How They Run',
+      'year': 2022,
+      'detail': 'Mystery-comedy · playful whodunit',
+      'overview':
+          'In 1950s London, a film rights deal turns into a murder case.',
+      'runtimeMinutes': 98,
+      'rating': 'PG-13',
+      'posterUrl': null,
+      'where': 'Disney+ Hotstar',
+      'url': 'https://www.themoviedb.org/movie/1',
+      'reason': 'You like witty mysteries.',
+    },
+    {
+      'id': 'tmdb-2',
+      'title': 'Knives Out',
+      'year': 2019,
+      'detail': 'Mystery · sharp humor · ensemble cast',
+      'runtimeMinutes': 130,
+      'where': 'Prime Video',
+    },
+  ],
+};
+
+const thaiRecipe = {
+  'type': 'recipe',
+  'recipe': {
+    'id': 'rcp-1',
+    'title': 'Thai basil chicken bowl',
+    'detail': 'Mild-spice version · rice and egg',
+    'minutes': 35,
+    'servings': 2,
+    'ingredients': [
+      {'name': 'Chicken breast', 'quantity': '500 g'},
+      {'name': 'Jasmine rice', 'quantity': '500 g'},
+      {'name': 'Thai basil', 'quantity': '1 bunch'},
+      {'name': 'Eggs', 'quantity': '2'},
+    ],
+    'steps': ['Cook the rice.', 'Stir-fry the chicken with basil.'],
+    'imageUrl': null,
   },
 };

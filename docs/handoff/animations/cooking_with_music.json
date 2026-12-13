@@ -1,0 +1,26 @@
+{
+  "name": "Chingu_Cooking_With_Music",
+  "status": "draft for review",
+  "story": "Chingu stirs a pot in a lavender apron while a small radio plays; the character sways gently between stirs.",
+  "frameCount": 9,
+  "frameWidthPx": 418,
+  "frameHeightPx": 418,
+  "durationsMs": [
+    220,
+    140,
+    140,
+    280,
+    260,
+    140,
+    180,
+    180,
+    220
+  ],
+  "cycleMs": 1760,
+  "logicalSizeAt3xDp": [
+    139.33,
+    139.33
+  ],
+  "playback": "Loop while the user is viewing a recipe or cooking suggestion; stop when the user moves on.",
+  "reviewPreview": "GIF and WebP loop for review; runtime behavior follows this manifest"
+}

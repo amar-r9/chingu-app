@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_mobx/flutter_mobx.dart';
 import 'package:go_router/go_router.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../../config/environment.dart';
 import '../../../core/di/di.dart';
@@ -12,6 +14,8 @@ import '../../auth/store/auth_store.dart';
 import '../../calendar/view/calendar_connection.dart';
 import '../../chat/store/chat_store.dart';
 import '../../memories/store/memory_store.dart';
+import '../../outlook/view/outlook_connection.dart';
+import '../../place/view/place_tile.dart';
 
 /// Memory and access settings, account, and (in dev) the screen preview.
 class SettingsPage extends StatelessWidget {
@@ -121,6 +125,8 @@ class SettingsPage extends StatelessWidget {
             icon: Icons.favorite_border_rounded,
             onTap: () => context.push(AppRoutes.memories),
           ),
+          const _PauseMemoryTile(),
+          const PlaceTile(),
           tile(
             'Forget everything',
             icon: Icons.auto_delete_outlined,
@@ -129,7 +135,7 @@ class SettingsPage extends StatelessWidget {
               if (await _confirm(
                 context,
                 'Forget everything?',
-                'Chingu will forget everything it knows about you. Your chats stay.',
+                'Chingu will forget every memory you saved. Your chats stay.',
                 'Forget all',
               )) {
                 if (!context.mounted) return;
@@ -165,6 +171,11 @@ class SettingsPage extends StatelessWidget {
             padding: EdgeInsets.fromLTRB(20, 4, 8, 4),
             child: CalendarConnection(),
           ),
+          if (config.microsoftClientId.isNotEmpty)
+            const Padding(
+              padding: EdgeInsets.fromLTRB(20, 12, 8, 4),
+              child: OutlookConnection(),
+            ),
           if (config.showPrototypeTour) ...[
             section('Coming soon'),
             tile(
@@ -204,6 +215,16 @@ class SettingsPage extends StatelessWidget {
               }
             },
           ),
+          section('Help and legal'),
+          for (final (title, slug, icon) in _pages)
+            tile(
+              title,
+              icon: icon,
+              onTap: () => launchUrl(
+                Uri.parse('https://chinguai.com/pages/$slug'),
+                mode: LaunchMode.externalApplication,
+              ),
+            ),
           section('About'),
           _HealthTile(env: config.name, baseUrl: config.baseUrl),
           const SizedBox(height: 32),
@@ -212,6 +233,17 @@ class SettingsPage extends StatelessWidget {
     );
   }
 }
+
+/// The site's help and legal pages (chinguai.com footer).
+const _pages = [
+  ('How Chingu works', 'how-chingu-works', Icons.help_outline_rounded),
+  ('FAQ', 'faq', Icons.quiz_outlined),
+  ('AI, trust and safety', 'trust-safety', Icons.verified_user_outlined),
+  ('Contact and support', 'contact-support', Icons.support_agent_rounded),
+  ('Accessibility', 'accessibility', Icons.accessibility_new_rounded),
+  ('Privacy policy', 'privacy', Icons.privacy_tip_outlined),
+  ('Terms of service', 'terms', Icons.description_outlined),
+];
 
 class _HealthTile extends StatefulWidget {
   const _HealthTile({required this.env, required this.baseUrl});
@@ -255,5 +287,56 @@ class _HealthTileState extends State<_HealthTile> {
     ),
     isThreeLine: _status == null,
     onTap: _check,
+  );
+}
+
+/// "Pause memory": Chingu stops asking to remember things and stops using
+/// what it remembers until it's turned back on. Nothing is deleted.
+class _PauseMemoryTile extends StatefulWidget {
+  const _PauseMemoryTile();
+
+  @override
+  State<_PauseMemoryTile> createState() => _PauseMemoryTileState();
+}
+
+class _PauseMemoryTileState extends State<_PauseMemoryTile> {
+  final store = getIt<MemoryStore>();
+
+  @override
+  void initState() {
+    super.initState();
+    store.loadSettings();
+  }
+
+  @override
+  Widget build(BuildContext context) => Observer(
+    builder: (_) => SwitchListTile(
+      contentPadding: const EdgeInsets.symmetric(horizontal: 20),
+      secondary: const Icon(
+        Icons.pause_circle_outline_rounded,
+        color: AppColors.secondaryText,
+      ),
+      title: Text('Pause memory', style: AppText.body.copyWith(fontSize: 16)),
+      subtitle: Text(
+        store.paused
+            ? 'Chingu won’t ask to remember things or use what it knows. Saved memories stay.'
+            : 'Stop asking to remember things for a while. Nothing is deleted.',
+        style: AppText.meta,
+      ),
+      value: store.paused,
+      onChanged: store.pauseBusy
+          ? null
+          : (v) async {
+              try {
+                await store.setPaused(v);
+              } on ApiException catch (e) {
+                if (context.mounted) {
+                  ScaffoldMessenger.of(
+                    context,
+                  ).showSnackBar(SnackBar(content: Text(e.message)));
+                }
+              }
+            },
+    ),
   );
 }

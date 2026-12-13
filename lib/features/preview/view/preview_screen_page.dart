@@ -57,6 +57,7 @@ class PreviewScreenPage extends StatelessWidget {
 
     switch (id) {
       case '06':
+        animation = ChinguAnimation.movieNight;
         children = [
           const UserBubble('I’m free after seven tonight. Any ideas?'),
           gap12,
@@ -74,6 +75,7 @@ class PreviewScreenPage extends StatelessWidget {
           ),
         ];
       case '07':
+        animation = ChinguAnimation.movieNight;
         children = [
           const AssistantBubble(
             'I found two lighter mysteries with a little humor.',
@@ -126,6 +128,7 @@ class PreviewScreenPage extends StatelessWidget {
           ),
         ];
       case '09':
+        animation = ChinguAnimation.planningAMeetup;
         children = [
           const AssistantBubble(
             'Want me to help find time for plans? I’ll show you the exact calendar access first—no email connection.',
@@ -153,6 +156,7 @@ class PreviewScreenPage extends StatelessWidget {
           SecondaryButton(label: 'Maybe later', onPressed: () => context.pop()),
         ];
       case '10':
+        animation = ChinguAnimation.planningAMeetup;
         status = 'Waiting on you';
         children = [
           const AssistantBubble(
@@ -267,6 +271,7 @@ class PreviewScreenPage extends StatelessWidget {
           ),
         ];
       case '12':
+        animation = ChinguAnimation.eveningWalk;
         children = [
           const AssistantBubble(
             'Tomorrow’s open hour could be nice for an easy walk after work. Want a simple no-rush plan?',
@@ -299,6 +304,7 @@ class PreviewScreenPage extends StatelessWidget {
           ),
         ];
       case '13':
+        animation = ChinguAnimation.cookingWithMusic;
         children = [
           const UserBubble('Thai for dinner, but nothing too spicy.'),
           gap12,
@@ -331,6 +337,7 @@ class PreviewScreenPage extends StatelessWidget {
           ),
         ];
       case '14':
+        animation = ChinguAnimation.groceryShopping;
         status = 'List ready';
         children = [
           const AssistantBubble(
@@ -395,6 +402,7 @@ class PreviewScreenPage extends StatelessWidget {
           const HintText('App handoff only; no order history requested.'),
         ];
       case '15':
+        animation = ChinguAnimation.groceryShopping;
         status = 'Waiting for your review';
         children = [
           const AssistantBubble(

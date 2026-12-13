@@ -1,0 +1,25 @@
+{
+  "name": "Chingu thinking / composing",
+  "frameCount": 9,
+  "frameWidthPx": 420,
+  "frameHeightPx": 415,
+  "durationsMs": [
+    200,
+    120,
+    120,
+    140,
+    320,
+    120,
+    120,
+    120,
+    200
+  ],
+  "cycleMs": 1460,
+  "logicalSizeAt3xDp": [
+    140.0,
+    138.33
+  ],
+  "playback": "loop slowly only while a reply is being composed; stop when response arrives",
+  "source": "AI-generated character atlas from Chingu turnaround reference",
+  "reviewPreview": "GIF and animated WebP loop continuously for inspection; app playback should follow this manifest."
+}

@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_mobx/flutter_mobx.dart';
 import 'package:go_router/go_router.dart';
+import 'package:mobx/mobx.dart';
 
 import '../../../common/widgets/back_button.dart';
+import '../../../config/environment.dart';
 import '../../../common/widgets/bubbles.dart';
 import '../../../common/widgets/buttons.dart';
 import '../../../common/widgets/cards.dart';
@@ -13,12 +15,14 @@ import '../../../core/network/api_exception.dart';
 import '../../../core/routes/app_routes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text.dart';
+import '../../calendar/store/calendar_store.dart';
 import '../../calendar/view/calendar_connection.dart';
 import '../../chat/store/chat_store.dart';
+import '../../outlook/view/outlook_connection.dart';
 import '../data/memory_models.dart';
 import '../store/memory_store.dart';
 
-/// Screen 16: what Chingu remembers, and what's connected.
+/// Screen 16: what the user asked Chingu to keep, and what's connected.
 class MemoriesPage extends StatefulWidget {
   const MemoriesPage({super.key});
 
@@ -28,11 +32,25 @@ class MemoriesPage extends StatefulWidget {
 
 class _MemoriesPageState extends State<MemoriesPage> {
   final store = getIt<MemoryStore>();
+  var _animation = ChinguAnimation.idleBlink;
+  late final ReactionDisposer _onConnect;
 
   @override
   void initState() {
     super.initState();
     store.load();
+    // Spec 11: a little celebration once Google confirms the calendar.
+    _onConnect = reaction((_) => getIt<CalendarStore>().connected, (bool on) {
+      if (on && mounted) {
+        setState(() => _animation = ChinguAnimation.permissionConnected);
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _onConnect();
+    super.dispose();
   }
 
   void _snack(String text) => ScaffoldMessenger.of(context)
@@ -61,7 +79,9 @@ class _MemoriesPageState extends State<MemoriesPage> {
   @override
   Widget build(BuildContext context) {
     return ChatScaffold(
-      animation: ChinguAnimation.idleBlink,
+      animation: _animation,
+      onAnimationDone: () =>
+          setState(() => _animation = ChinguAnimation.idleBlink),
       headerLeading: const ChinguBackButton(),
       onSend: (text) {
         getIt<ChatStore>().queue(text);
@@ -70,7 +90,7 @@ class _MemoriesPageState extends State<MemoriesPage> {
       onAttach: () {},
       children: [
         const AssistantBubble(
-          'Here’s what I’ve picked up about you and what’s connected. You can change or remove any of it.',
+          'Here’s what you asked me to keep and what’s connected. You can change or remove any of it.',
         ),
         const SizedBox(height: 14),
         ChinguCard(
@@ -79,7 +99,7 @@ class _MemoriesPageState extends State<MemoriesPage> {
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('MEMORIES · FROM OUR CHATS', style: AppText.eyebrow),
+                  Text('MEMORIES · SAVED BY YOU', style: AppText.eyebrow),
                   const SizedBox(height: 10),
                   Text(
                     'For future suggestions',
@@ -118,7 +138,7 @@ class _MemoriesPageState extends State<MemoriesPage> {
                     Padding(
                       padding: const EdgeInsets.symmetric(vertical: 12),
                       child: Text(
-                        'Nothing yet. Tell me what you love, who matters to you or what you’ve got planned, and I’ll keep it in mind.',
+                        'Nothing saved yet. I only remember things you ask me to keep.',
                         style: AppText.cardDescription.copyWith(fontSize: 14),
                       ),
                     )
@@ -167,6 +187,10 @@ class _MemoriesPageState extends State<MemoriesPage> {
               Text('CONNECTED APPS', style: AppText.eyebrow),
               const SizedBox(height: 10),
               const CalendarConnection(),
+              if (Environment.config.microsoftClientId.isNotEmpty) ...[
+                const SizedBox(height: 14),
+                const OutlookConnection(),
+              ],
             ],
           ),
         ),

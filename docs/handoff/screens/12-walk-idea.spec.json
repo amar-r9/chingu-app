@@ -1,0 +1,132 @@
+{
+  "screenId": "12-walk-idea",
+  "sequence": 12,
+  "platforms": [
+    "iOS",
+    "Android"
+  ],
+  "referenceCanvas": {
+    "width": 393,
+    "height": 852,
+    "unit": "logical pt on iOS / dp on Android",
+    "export": "12-walk-idea.png",
+    "exportPixels": [
+      1179,
+      2556
+    ],
+    "scale": 3,
+    "colorSpace": "sRGB"
+  },
+  "designTokens": {
+    "font": "native system UI",
+    "background": "#FFFFFF",
+    "assistantBubble": "#F6F2F1",
+    "userBubble": "#F3E2E3",
+    "crimson": "#A83D4A",
+    "primaryText": "#35282A",
+    "secondaryText": "#797171",
+    "border": "#ECE6E4",
+    "ivory": "#FAF7F4",
+    "assistantType": "17/23",
+    "userType": "16/22",
+    "titleType": "16/20 semibold",
+    "bodyType": "13/18",
+    "buttonType": "15/19 semibold",
+    "metaType": "12/16",
+    "bubbleRadius": 22,
+    "bubblePadding": 16,
+    "spacingGrid": 4,
+    "horizontalInset": 20
+  },
+  "layout": {
+    "avatarFrame": {
+      "centerX": 196.5,
+      "top": 58,
+      "width": 72,
+      "height": 72
+    },
+    "avatarToNameVisibleGapMin": 8,
+    "nameCenterY": 140,
+    "statusCenterY": 164,
+    "dividerY": 188,
+    "todayPill": {
+      "top": 204,
+      "height": 24
+    },
+    "contentCoordinates": {
+      "assistantBubble": [
+        20,
+        240,
+        353,
+        101
+      ],
+      "imageCard": [
+        20,
+        354,
+        373,
+        590
+      ],
+      "buttons": [
+        [
+          20,
+          638,
+          191,
+          690
+        ],
+        [
+          202,
+          638,
+          373,
+          690
+        ]
+      ]
+    },
+    "composer": {
+      "x": 20,
+      "y": 764,
+      "width": 353,
+      "height": 52,
+      "bottomInset": 36,
+      "controlTargets": [
+        44,
+        44
+      ]
+    }
+  },
+  "characterAnimation": {
+    "stillAsset": "../../chingu-neutral-to-wave-expressive-transparent-v2.gif",
+    "frameBox": "72x72 logical units, fixed across states",
+    "activityPlacement": "Only the centered header character and its status label change; message bubbles and composer remain fixed.",
+    "idle": "../../mobile-animation-handoff/character-led/02-idle-blink/ (gentle loop while chat is visible)",
+    "responsePending": "../../mobile-animation-handoff/character-led/03-thinking-composing/ (loop only while response is pending; stop when it arrives)",
+    "memorySaved": "../../mobile-animation-handoff/character-led/07-memory-saved/ (one shot after explicit consent and save success)",
+    "permissionConnected": "../../mobile-animation-handoff/character-led/08-permission-connected/ (one shot after provider confirms connection)",
+    "reducedMotion": "Use the static neutral pose; keep status text and meaning visible."
+  },
+  "copy": {
+    "assistant": "Tomorrow’s open hour could be nice for an easy walk after work. Want a simple no-rush plan?",
+    "idea": {
+      "title": "A slower evening",
+      "detail": "30-minute walk · tea after",
+      "image": "../chingu-evening-walk-v2.png"
+    },
+    "actions": [
+      "Let’s do it",
+      "Maybe later"
+    ]
+  },
+  "behavior": {
+    "availability": "Based on the free/busy window returned from the calendar; does not assume location, route, weather, or exercise preferences.",
+    "calendarMutation": "Do not create an event or reminder until the user confirms a specific time and action."
+  },
+  "assets": [
+    "../chingu-evening-walk-v2.png"
+  ],
+  "implementation": {
+    "recreateTextAndControlsNatively": true,
+    "statusBarAndSafeArea": "Use native platform insets; the reference canvas does not fix device dimensions.",
+    "responsive": "Scroll content when height is limited, keyboard opens, or text scaling grows. Wrap cards/chips on narrow widths.",
+    "reducedMotion": "Use a static avatar pose when the OS requests reduced motion.",
+    "actionApproval": "Do not place orders, create events, or grant access without explicit user approval."
+  }
+}

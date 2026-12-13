@@ -1,0 +1,26 @@
+{
+  "name": "Chingu_Book_Discovery",
+  "status": "draft for review",
+  "story": "Chingu browses an open book, turns one page, pauses as if considering a recommendation, then returns to reading.",
+  "frameCount": 9,
+  "frameWidthPx": 418,
+  "frameHeightPx": 418,
+  "durationsMs": [
+    200,
+    130,
+    130,
+    180,
+    200,
+    200,
+    180,
+    130,
+    250
+  ],
+  "cycleMs": 1600,
+  "logicalSizeAt3xDp": [
+    139.33,
+    139.33
+  ],
+  "playback": "Loop gently while book suggestions are visible; stop when a title is selected or the user moves on.",
+  "reviewPreview": "GIF and WebP loop for review; runtime behavior follows this manifest"
+}

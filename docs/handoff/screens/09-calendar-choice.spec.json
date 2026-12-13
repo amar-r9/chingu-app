@@ -1,0 +1,137 @@
+{
+  "screenId": "09-calendar-choice",
+  "sequence": 9,
+  "platforms": [
+    "iOS",
+    "Android"
+  ],
+  "referenceCanvas": {
+    "width": 393,
+    "height": 852,
+    "unit": "logical pt on iOS / dp on Android",
+    "export": "09-calendar-choice.png",
+    "exportPixels": [
+      1179,
+      2556
+    ],
+    "scale": 3,
+    "colorSpace": "sRGB"
+  },
+  "designTokens": {
+    "font": "native system UI",
+    "background": "#FFFFFF",
+    "assistantBubble": "#F6F2F1",
+    "userBubble": "#F3E2E3",
+    "crimson": "#A83D4A",
+    "primaryText": "#35282A",
+    "secondaryText": "#797171",
+    "border": "#ECE6E4",
+    "ivory": "#FAF7F4",
+    "assistantType": "17/23",
+    "userType": "16/22",
+    "titleType": "16/20 semibold",
+    "bodyType": "13/18",
+    "buttonType": "15/19 semibold",
+    "metaType": "12/16",
+    "bubbleRadius": 22,
+    "bubblePadding": 16,
+    "spacingGrid": 4,
+    "horizontalInset": 20
+  },
+  "layout": {
+    "avatarFrame": {
+      "centerX": 196.5,
+      "top": 58,
+      "width": 72,
+      "height": 72
+    },
+    "avatarToNameVisibleGapMin": 8,
+    "nameCenterY": 140,
+    "statusCenterY": 164,
+    "dividerY": 188,
+    "todayPill": {
+      "top": 204,
+      "height": 24
+    },
+    "contentCoordinates": {
+      "assistantBubble": [
+        20,
+        240,
+        353,
+        101
+      ],
+      "providerCards": [
+        [
+          20,
+          376,
+          373,
+          460
+        ],
+        [
+          20,
+          472,
+          373,
+          556
+        ]
+      ],
+      "disclosure": [
+        20,
+        578,
+        353,
+        16
+      ]
+    },
+    "composer": {
+      "x": 20,
+      "y": 764,
+      "width": 353,
+      "height": 52,
+      "bottomInset": 36,
+      "controlTargets": [
+        44,
+        44
+      ]
+    }
+  },
+  "characterAnimation": {
+    "stillAsset": "../../chingu-neutral-to-wave-expressive-transparent-v2.gif",
+    "frameBox": "72x72 logical units, fixed across states",
+    "activityPlacement": "Only the centered header character and its status label change; message bubbles and composer remain fixed.",
+    "idle": "../../mobile-animation-handoff/character-led/02-idle-blink/ (gentle loop while chat is visible)",
+    "responsePending": "../../mobile-animation-handoff/character-led/03-thinking-composing/ (loop only while response is pending; stop when it arrives)",
+    "memorySaved": "../../mobile-animation-handoff/character-led/07-memory-saved/ (one shot after explicit consent and save success)",
+    "permissionConnected": "../../mobile-animation-handoff/character-led/08-permission-connected/ (one shot after provider confirms connection)",
+    "reducedMotion": "Use the static neutral pose; keep status text and meaning visible."
+  },
+  "copy": {
+    "assistant": "Want me to help find time for plans? I’ll show you the exact calendar access first—no email connection.",
+    "providers": [
+      {
+        "name": "Google Calendar",
+        "access": "Dedicated free/busy scope",
+        "logo": "Google Calendar"
+      },
+      {
+        "name": "Microsoft Outlook",
+        "access": "Work accounts · review exact scope",
+        "logo": "Outlook"
+      }
+    ],
+    "secondaryAction": "Maybe later"
+  },
+  "behavior": {
+    "privacy": "Selecting a provider opens the scope-review screen before external authorization. No connection happens on this screen.",
+    "providerAvailability": "Google exposes a dedicated free/busy OAuth scope. Microsoft Graph getSchedule uses Calendars.ReadBasic as the least-privileged delegated scope for work or school accounts; personal Microsoft accounts are not supported for that endpoint. If the selected account cannot provide availability without broader access, stop and offer Skip rather than escalating silently."
+  },
+  "assets": [
+    "provider-logo: Google Calendar",
+    "provider-logo: Microsoft Outlook"
+  ],
+  "implementation": {
+    "recreateTextAndControlsNatively": true,
+    "statusBarAndSafeArea": "Use native platform insets; the reference canvas does not fix device dimensions.",
+    "responsive": "Scroll content when height is limited, keyboard opens, or text scaling grows. Wrap cards/chips on narrow widths.",
+    "reducedMotion": "Use a static avatar pose when the OS requests reduced motion.",
+    "actionApproval": "Do not place orders, create events, or grant access without explicit user approval."
+  }
+}
