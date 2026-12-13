@@ -125,4 +125,24 @@ void main() {
     expect(spans.map((s) => s.text).join(), 'Try Knives Out tonight');
     expect(spans[1].style?.fontWeight, FontWeight.w600);
   });
+
+  test('playlist links become short tappable labels', () {
+    const base = TextStyle();
+    final spans = linkSpans(
+      simpleMarkdownSpans(
+        '1. Holocene — Bon Iver https://music.youtube.com/search?q=Holocene · '
+        'https://open.spotify.com/search/Holocene.',
+        base,
+      ),
+      const TextStyle(fontWeight: FontWeight.w600),
+      (_) {},
+    );
+    final text = spans.map((s) => s.text).join();
+    expect(text, '1. Holocene — Bon Iver YouTube Music · Spotify.');
+    expect(spans.where((s) => s.recognizer != null), hasLength(2));
+    expect(
+      linkLabel(Uri.parse('https://openlibrary.org/works/OL1W')),
+      'Open Library',
+    );
+  });
 }

@@ -112,6 +112,23 @@ void main() {
     await _shot(t, '05c-event-added');
   }, skip: _skip);
 
+  testWidgets('05d playlist reply', (t) async {
+    final b = FakeBackend()
+      ..replyText =
+          'Here’s a calm one for tonight.\n\nSoft focus\n'
+          '1. Holocene — Bon Iver\nhttps://music.youtube.com/search?q=Holocene%20Bon%20Iver · https://open.spotify.com/search/Holocene%20Bon%20Iver\n'
+          '2. Re: Stacks — Bon Iver\nhttps://music.youtube.com/search?q=Re%3A%20Stacks · https://open.spotify.com/search/Re%3A%20Stacks';
+    await pumpApp(t, b, route: AppRoutes.chat);
+    await t.enterText(
+      find.byType(TextField),
+      'Make me a "Soft focus" playlist',
+    );
+    await settle(t, 300);
+    await t.tap(find.bySemanticsLabel('Send message'));
+    await settle(t, 6000);
+    await _shot(t, '05d-playlist');
+  }, skip: _skip);
+
   for (final p in previewScreens) {
     testWidgets('${p.id} preview', (t) async {
       await pumpApp(t, FakeBackend(), route: AppRoutes.previewScreen(p.id));
