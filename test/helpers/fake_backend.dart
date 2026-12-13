@@ -303,3 +303,50 @@ const walkReminder = {
     'status': 'PENDING',
   },
 };
+
+const movieOptions = {
+  'type': 'movie_options',
+  'movies': [
+    {
+      'id': 'tmdb-1',
+      'title': 'See How They Run',
+      'year': 2022,
+      'detail': 'Mystery-comedy · playful whodunit',
+      'overview':
+          'In 1950s London, a film rights deal turns into a murder case.',
+      'runtimeMinutes': 98,
+      'rating': 'PG-13',
+      'posterUrl': null,
+      'where': 'Disney+ Hotstar',
+      'url': 'https://www.themoviedb.org/movie/1',
+      'reason': 'You like witty mysteries.',
+    },
+    {
+      'id': 'tmdb-2',
+      'title': 'Knives Out',
+      'year': 2019,
+      'detail': 'Mystery · sharp humor · ensemble cast',
+      'runtimeMinutes': 130,
+      'where': 'Prime Video',
+    },
+  ],
+};
+
+const thaiRecipe = {
+  'type': 'recipe',
+  'recipe': {
+    'id': 'rcp-1',
+    'title': 'Thai basil chicken bowl',
+    'detail': 'Mild-spice version · rice and egg',
+    'minutes': 35,
+    'servings': 2,
+    'ingredients': [
+      {'name': 'Chicken breast', 'quantity': '500 g'},
+      {'name': 'Jasmine rice', 'quantity': '500 g'},
+      {'name': 'Thai basil', 'quantity': '1 bunch'},
+      {'name': 'Eggs', 'quantity': '2'},
+    ],
+    'steps': ['Cook the rice.', 'Stir-fry the chicken with basil.'],
+    'imageUrl': null,
+  },
+};

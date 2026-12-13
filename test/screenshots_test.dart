@@ -144,6 +144,40 @@ void main() {
     await _shot(t, '05e-reminder');
   }, skip: _skip);
 
+  testWidgets('07 live movie options', (t) async {
+    final b = FakeBackend()
+      ..replyText = 'I found two lighter mysteries with a little humor.'
+      ..replyCards = [movieOptions];
+    await pumpApp(t, b, route: AppRoutes.chat);
+    await t.tap(find.text('Find a film'));
+    await settle(t, 6000);
+    await _shot(t, '07-live-movies');
+    await t.tap(find.text('Details').first);
+    await settle(t, 800);
+    await _shot(t, '07b-movie-details');
+  }, skip: _skip);
+
+  testWidgets('13-15 live dinner and grocery handoff', (t) async {
+    final b = FakeBackend()
+      ..replyText =
+          'Basil chicken with rice could fit. Want to make it at home?'
+      ..replyCards = [thaiRecipe];
+    await pumpApp(t, b, route: AppRoutes.chat);
+    await t.tap(find.text('Plan dinner'));
+    await settle(t, 6000);
+    await _shot(t, '13-live-dinner');
+    await t.tap(find.text('Make a grocery list'));
+    await settle(t, 600);
+    await t.ensureVisible(find.textContaining('App handoff only'));
+    await settle(t, 600);
+    await _shot(t, '14-live-grocery-list');
+    await t.tap(find.text('Zepto'));
+    await settle(t, 600);
+    await t.ensureVisible(find.text('Open Zepto to review'));
+    await settle(t, 600);
+    await _shot(t, '15-live-handoff');
+  }, skip: _skip);
+
   for (final p in previewScreens) {
     testWidgets('${p.id} preview', (t) async {
       await pumpApp(t, FakeBackend(), route: AppRoutes.previewScreen(p.id));

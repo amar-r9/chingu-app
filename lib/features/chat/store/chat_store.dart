@@ -344,6 +344,10 @@ abstract class ChatStoreBase with Store {
       _syncProposals([msg]);
       _rest = msg.cards.any((c) => c.isCalendarProposal)
           ? ChinguAnimation.planningAMeetup
+          : msg.cards.any((c) => c.isRecipe)
+          ? ChinguAnimation.cookingWithMusic
+          : msg.cards.any((c) => c.isMovieOptions)
+          ? ChinguAnimation.movieNight
           : sceneFor(temp.content, msg.content) ?? ChinguAnimation.idleBlink;
       character = _rest;
       if (msg.cards.any((c) => c.isMemoryProposal)) {

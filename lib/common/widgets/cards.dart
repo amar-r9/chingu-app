@@ -86,6 +86,16 @@ class MediaCard extends StatelessWidget {
   }
 }
 
+/// A bundled image, or a web image (falls back to [fallback] if it can't load).
+Widget cardImage(String src, {String fallback = 'assets/images/cinema.png'}) =>
+    src.startsWith('http')
+    ? Image.network(
+        src,
+        fit: BoxFit.cover,
+        errorBuilder: (_, _, _) => Image.asset(fallback, fit: BoxFit.cover),
+      )
+    : Image.asset(src, fit: BoxFit.cover);
+
 /// Screens 06/07: square image on the left, text and action on the right.
 class SideImageCard extends StatelessWidget {
   const SideImageCard({
@@ -97,6 +107,7 @@ class SideImageCard extends StatelessWidget {
     this.action,
     this.onAction,
     this.linkAction,
+    this.onLink,
     this.imageSize = 128,
   });
 
@@ -107,6 +118,7 @@ class SideImageCard extends StatelessWidget {
   final String? action;
   final VoidCallback? onAction;
   final String? linkAction;
+  final VoidCallback? onLink;
   final double imageSize;
 
   @override
@@ -122,7 +134,7 @@ class SideImageCard extends StatelessWidget {
               child: SizedBox(
                 width: imageSize * 0.82,
                 height: imageSize,
-                child: Image.asset(image, fit: BoxFit.cover),
+                child: cardImage(image),
               ),
             ),
             const SizedBox(width: 12),
@@ -157,13 +169,16 @@ class SideImageCard extends StatelessWidget {
                     if (linkAction != null)
                       Align(
                         alignment: Alignment.bottomRight,
-                        child: Padding(
-                          padding: const EdgeInsets.only(top: 8),
-                          child: Text(
-                            linkAction!,
-                            style: AppText.meta.copyWith(
-                              color: AppColors.crimson,
-                              fontSize: 13,
+                        child: InkWell(
+                          onTap: onLink,
+                          child: Padding(
+                            padding: const EdgeInsets.only(top: 8, left: 8),
+                            child: Text(
+                              linkAction!,
+                              style: AppText.meta.copyWith(
+                                color: AppColors.crimson,
+                                fontSize: 13,
+                              ),
                             ),
                           ),
                         ),
@@ -201,7 +216,7 @@ class TopImageCard extends StatelessWidget {
         children: [
           AspectRatio(
             aspectRatio: 353 / 108,
-            child: Image.asset(image, fit: BoxFit.cover),
+            child: cardImage(image, fallback: 'assets/images/thai_food.png'),
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
@@ -226,6 +241,8 @@ class ProviderMark extends StatelessWidget {
   const ProviderMark.outlook({super.key}) : _kind = _Mark.outlook;
   const ProviderMark.zepto({super.key}) : _kind = _Mark.zepto;
   const ProviderMark.blinkit({super.key}) : _kind = _Mark.blinkit;
+  const ProviderMark.bigbasket({super.key}) : _kind = _Mark.bigbasket;
+  const ProviderMark.instamart({super.key}) : _kind = _Mark.instamart;
 
   final _Mark _kind;
 
@@ -310,6 +327,23 @@ class ProviderMark extends StatelessWidget {
             ),
           ),
         );
+      case _Mark.bigbasket:
+        return _box(
+          const Color(0xFF84C225),
+          const Text(
+            'bb',
+            style: TextStyle(
+              color: Colors.white,
+              fontSize: 18,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+        );
+      case _Mark.instamart:
+        return _box(
+          const Color(0xFFFC8019),
+          const Icon(Icons.shopping_bag_rounded, color: Colors.white, size: 26),
+        );
     }
   }
 
@@ -326,7 +360,7 @@ class ProviderMark extends StatelessWidget {
   );
 }
 
-enum _Mark { calendar, outlook, zepto, blinkit }
+enum _Mark { calendar, outlook, zepto, blinkit, bigbasket, instamart }
 
 /// Screen 09/11/14: provider row with mark, name, detail and a chevron.
 class ProviderRow extends StatelessWidget {

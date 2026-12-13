@@ -250,7 +250,7 @@ void main() {
     await tester.ensureVisible(find.text('Connect').first);
     await tester.tap(find.text('Connect').first);
     await settle(tester);
-    expect(find.text('Connect'), findsNWidgets(2));
+    expect(find.text('Connect'), findsOneWidget);
 
     google.willAllow = true;
     await tester.tap(find.text('Connect').first);
@@ -462,6 +462,59 @@ void main() {
       isEmpty,
     );
     expect(find.textContaining('Outlook'), findsWidgets);
+  });
+
+  testWidgets('movie options show Details and can be picked', (tester) async {
+    final backend = FakeBackend()..replyCards = [movieOptions];
+    await pumpApp(tester, backend, route: AppRoutes.chat);
+    await tester.tap(find.text('Find a film'));
+    await settle(tester, 5000);
+
+    expect(find.text('See How They Run'), findsOneWidget);
+    expect(find.text('Knives Out'), findsOneWidget);
+    await tester.tap(find.text('Details').first);
+    await settle(tester);
+    expect(find.text('2022 · 1 h 38 min · PG-13'), findsOneWidget);
+    expect(find.text('Where: Disney+ Hotstar'), findsOneWidget);
+    await tester.tap(find.text('Pick this one'));
+    await settle(tester, 5000);
+    final sent = backend.requests
+        .where((r) => r.url.path.endsWith('/messages/stream'))
+        .map((r) => (jsonDecode(r.body) as Map)['content'])
+        .toList();
+    expect(sent.last, 'Let’s go with See How They Run.');
+  });
+
+  testWidgets('a dinner idea becomes a grocery list handed to an app', (
+    tester,
+  ) async {
+    final backend = FakeBackend()..replyCards = [thaiRecipe];
+    await pumpApp(tester, backend, route: AppRoutes.chat);
+    await tester.tap(find.text('Plan dinner'));
+    await settle(tester, 5000);
+
+    expect(find.text('Thai basil chicken bowl'), findsOneWidget);
+    await tester.tap(find.text('Make a grocery list'));
+    await settle(tester);
+    expect(find.text('Eggs · 2'), findsOneWidget);
+    await tester.ensureVisible(find.text('Eggs · 2'));
+    await settle(tester);
+    await tester.tap(find.text('Eggs · 2')); // already have eggs
+    await settle(tester);
+    await tester.ensureVisible(find.textContaining('App handoff only'));
+    await settle(tester);
+    await tester.tap(find.text('Zepto'));
+    await settle(tester);
+
+    expect(find.text('ZEPTO HANDOFF'), findsOneWidget);
+    expect(find.text('Eggs · 2'), findsNothing);
+    expect(find.text('Open Zepto to review'), findsOneWidget);
+    expect(find.textContaining('place the order in Zepto'), findsOneWidget);
+    // Nothing is ordered through Chingu.
+    expect(
+      backend.requests.where((r) => r.url.path.contains('order')),
+      isEmpty,
+    );
   });
 
   testWidgets('a 401 refreshes once and retries', (tester) async {

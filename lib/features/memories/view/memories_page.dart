@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:mobx/mobx.dart';
 
 import '../../../common/widgets/back_button.dart';
+import '../../../config/environment.dart';
 import '../../../common/widgets/bubbles.dart';
 import '../../../common/widgets/buttons.dart';
 import '../../../common/widgets/cards.dart';
@@ -186,8 +187,10 @@ class _MemoriesPageState extends State<MemoriesPage> {
               Text('CONNECTED APPS', style: AppText.eyebrow),
               const SizedBox(height: 10),
               const CalendarConnection(),
-              const SizedBox(height: 14),
-              const OutlookConnection(),
+              if (Environment.config.microsoftClientId.isNotEmpty) ...[
+                const SizedBox(height: 14),
+                const OutlookConnection(),
+              ],
             ],
           ),
         ),

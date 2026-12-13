@@ -1,5 +1,6 @@
 import '../../calendar/data/calendar_models.dart';
 import '../../memories/data/memory_models.dart';
+import '../../picks/data/pick_models.dart';
 import '../../reminders/data/reminder_models.dart';
 
 class Conversation {
@@ -18,12 +19,24 @@ class Conversation {
 
 /// A card under an assistant reply. Unknown types are kept but not shown.
 class ChatCard {
-  ChatCard({required this.type, this.memory, this.event, this.reminder});
+  ChatCard({
+    required this.type,
+    this.memory,
+    this.event,
+    this.reminder,
+    this.movies = const [],
+    this.recipe,
+  });
 
   final String type;
   final Memory? memory;
   final CalendarEvent? event;
   final Reminder? reminder;
+  final List<Movie> movies;
+  final Recipe? recipe;
+
+  bool get isMovieOptions => type == 'movie_options' && movies.isNotEmpty;
+  bool get isRecipe => type == 'recipe' && recipe != null;
 
   /// "Remind you?" or an already set reminder.
   bool get isReminder =>
@@ -44,7 +57,13 @@ class ChatCard {
     final m = j['memory'];
     final e = j['event'];
     final r = j['reminder'];
+    final rc = j['recipe'];
     return ChatCard(
+      movies: ((j['movies'] as List?) ?? const [])
+          .whereType<Map>()
+          .map((m) => Movie.fromJson(m.cast()))
+          .toList(),
+      recipe: rc is Map ? Recipe.fromJson(rc.cast()) : null,
       reminder: r is Map ? Reminder.fromJson(r.cast()) : null,
       type: j['type'] as String? ?? 'unknown',
       memory: m is Map ? Memory.fromJson(m.cast<String, dynamic>()) : null,

@@ -17,6 +17,8 @@ import '../store/chat_store.dart';
 import 'action_cards.dart';
 import 'chat_menu.dart';
 import 'memory_proposal_card.dart';
+import '../../picks/view/movie_options.dart';
+import '../../picks/view/recipe_card.dart';
 import 'typing_bubble.dart';
 
 /// Screen 05 (chat home) and the live conversation with Chingu.
@@ -212,6 +214,19 @@ class _ChatPageState extends State<ChatPage> {
           state: store.proposals[c.memory!.id] ?? ProposalState.pending,
           onYes: () => store.approve(c.memory!),
           onNo: () => store.decline(c.memory!),
+        ),
+      ] else if (c.isMovieOptions) ...[
+        gap12,
+        MovieOptions(
+          movies: c.movies,
+          onPick: (m) => store.send('Let’s go with ${m.title}.'),
+        ),
+      ] else if (c.isRecipe) ...[
+        gap12,
+        RecipeCard(
+          key: ValueKey('recipe-${c.recipe!.id}'),
+          recipe: c.recipe!,
+          onAnother: () => store.send('Another dinner idea, please.'),
         ),
       ] else if (c.isReminder) ...[
         gap12,

@@ -171,10 +171,11 @@ class SettingsPage extends StatelessWidget {
             padding: EdgeInsets.fromLTRB(20, 4, 8, 4),
             child: CalendarConnection(),
           ),
-          const Padding(
-            padding: EdgeInsets.fromLTRB(20, 12, 8, 4),
-            child: OutlookConnection(),
-          ),
+          if (config.microsoftClientId.isNotEmpty)
+            const Padding(
+              padding: EdgeInsets.fromLTRB(20, 12, 8, 4),
+              child: OutlookConnection(),
+            ),
           if (config.showPrototypeTour) ...[
             section('Coming soon'),
             tile(
